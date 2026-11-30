@@ -73,9 +73,19 @@ export function aplicarTrocas(html: string, trocas: Troca[]): string {
 
 const escaparHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
-/** Troca {{x}} pelos valores (escapados); variável sem valor some. */
+const RE_BLOCO = /\{\{#([a-zA-Z_]\w*)\}\}([\s\S]*?)\{\{\/\1\}\}/g;
+
+/**
+ * Troca {{x}} pelos valores (escapados); variável sem valor some.
+ * {{#x}}...{{/x}} mantém o trecho só quando x tem valor (blocos de nomes diferentes podem se aninhar).
+ */
 export function preencher(html: string, valores: Record<string, string | null | undefined>): string {
-  return html.replace(RE_MARCA, (_, chave: string) => escaparHtml(valores[chave] ?? ""));
+  let saida = html;
+  for (let anterior = ""; anterior !== saida; ) {
+    anterior = saida;
+    saida = saida.replace(RE_BLOCO, (_, chave: string, dentro: string) => (valores[chave] ? dentro : ""));
+  }
+  return saida.replace(RE_MARCA, (_, chave: string) => escaparHtml(valores[chave] ?? ""));
 }
 
 export type DadosNegocio = {
@@ -95,7 +105,9 @@ export type DadosNegocio = {
 
 /** Os valores padrão que um negócio dá para as variáveis. */
 export function valoresDoNegocio(n: DadosNegocio): Record<string, string> {
-  const fone = (n.whatsapp ?? n.telefone ?? "").replace(/\D/g, "");
+  const digitos = (v?: string | null) => (v ?? "").replace(/\D/g, "");
+  const zap = digitos(n.whatsapp ?? n.telefone);
+  const fone = digitos(n.telefone ?? n.whatsapp);
   const br = fone.match(/^55(\d{2})(\d{4,5})(\d{4})$/);
   const iniciais = n.nome
     .split(/\s+/)
@@ -108,8 +120,8 @@ export function valoresDoNegocio(n: DadosNegocio): Record<string, string> {
     cidade: n.cidade ?? "",
     categoria: n.categoria ?? "",
     endereco: n.endereco ?? "",
-    telefone: br ? `(${br[1]}) ${br[2]}-${br[3]}` : (n.telefone ?? ""),
-    whatsapp_link: fone ? `https://wa.me/${fone}` : "",
+    telefone: br ? `(${br[1]}) ${br[2]}-${br[3]}` : (n.telefone ?? n.whatsapp ?? ""),
+    whatsapp_link: zap ? `https://wa.me/${zap}` : "",
     tel_link: fone ? `tel:+${fone}` : "",
     nota_numero: n.nota ? n.nota.toFixed(1) : "",
     nota: n.nota ? n.nota.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "",
