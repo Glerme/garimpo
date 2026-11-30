@@ -1,0 +1,96 @@
+# Deploy automático na VPS (garimpo.glerme.com, que roda pelo Easypanel/Docker Swarm).
+# Dispara no push para a main (o que acontece quando uma PR é aprovada e mergeada) ou à mão
+# (Actions > Deploy > Run workflow). Passos: typecheck -> SSH na VPS -> /root/deploy-garimpo.sh main.
+# Esse script (que já existe na VPS) faz o pull, o build das 4 imagens e a troca dos serviços.
+# O workflow NÃO roda docker compose nem o webhook do Easypanel: eles perderiam as variáveis
+# que só o script injeta. Configuração única (chave, secrets, comando forçado): docs/deploy-vps.md.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Um deploy por vez. Não cancela o que está rodando; um novo push espera na fila.
+concurrency:
+  group: deploy-producao
+  cancel-in-progress: false
+
+jobs:
+  typecheck:
+    name: Typecheck
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Deploy na VPS
+    needs: typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Conferir secrets
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          faltam=""
+          for nome in DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS; do
+            [ -n "${!nome}" ] || faltam="$faltam $nome"
+          done
+          if [ -n "$faltam" ]; then
+            echo "::error title=Secrets faltando::Cadastre em Settings > Secrets and variables > Actions:$faltam. Passo a passo em docs/deploy-vps.md."
+            exit 1
+          fi
+
+      - name: Preparar SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          mkdir -p "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/deploy_key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+
+      - name: Rodar o deploy na VPS
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+        run: |
+          # A chave só roda o comando fixo da VPS (authorized_keys: /root/deploy-garimpo.sh main); o argumento "deploy" é ignorado.
+          ssh -i "$HOME/.ssh/deploy_key" \
+            -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            -o ConnectTimeout=20 -o ServerAliveInterval=30 \
+            -p "${DEPLOY_PORT:-22}" "$DEPLOY_USER@$DEPLOY_HOST" deploy
+
+      - name: Conferir se o site responde
+        if: ${{ vars.DEPLOY_HEALTHCHECK_URL != '' }}
+        env:
+          URL: ${{ vars.DEPLOY_HEALTHCHECK_URL }}
+        run: |
+          curl --fail --silent --show-error --location --max-time 20 \
+            --retry 6 --retry-delay 10 --retry-all-errors -o /dev/null "$URL"
+          echo "Site respondeu em $URL"
+
+      - name: Apagar a chave do runner
+        if: always()
+        run: rm -f "$HOME/.ssh/deploy_key" "$HOME/.ssh/known_hosts"
+
+      - name: Resumo
+        if: always()
+        run: |
+          {
+            echo "### Deploy: ${{ job.status }}"
+            echo "Commit: \`${GITHUB_SHA::7}\`"
+            if [ "${{ job.status }}" != "success" ]; then
+              echo ""
+              echo "O deploy falhou. Veja o log do passo que ficou vermelho. A produção pode continuar na versão anterior."
+              echo "Para reverter: abra uma PR com \`git revert\` do commit e faça o merge (docs/deploy-vps.md)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
