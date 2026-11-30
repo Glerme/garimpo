@@ -495,6 +495,6 @@ export const MODELOS_NICHOS: ModeloPronto[] = [
     nome: "Lava jato · estética automotiva",
     resumo: "Vibrante e direto: azul profundo com amarelo, carro com brilho animado, bolhas, pacotes de lavagem e botão fixo de agendamento. Para lava jato, estética automotiva e polimento.",
     html: LAVA_JATO,
-    exemplo: { nome: "Jato Brilho Auto Wash", iniciais: "JB", categoria: "Lava jato", cidade: "Campinas, SP", endereco: "Av. John Boyd Dunlop, 3200, Jardim Ipaussurama, Campinas - SP", foto: "", telefone: "(19) 99660-7741", whatsapp_link: "https://wa.me/5519996607741", tel_link: "tel:+5519996607741", maps_link: "https://maps.google.com/?q=Jato+Brilho+Auto+Wash+Campinas", nota: "4,7", nota_numero: "4.7", avaliacoes: "358" },
+    exemplo: { nome: "Jato Brilho Auto Wash", categoria: "Lava jato", cidade: "Campinas, SP", endereco: "Av. John Boyd Dunlop, 3200, Jardim Ipaussurama, Campinas - SP", foto: "", telefone: "(19) 99660-7741", whatsapp_link: "https://wa.me/5519996607741", tel_link: "tel:+5519996607741", maps_link: "https://maps.google.com/?q=Jato+Brilho+Auto+Wash+Campinas", nota: "4,7", nota_numero: "4.7", avaliacoes: "358" },
   },
 ];
