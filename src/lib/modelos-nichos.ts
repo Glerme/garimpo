@@ -33,10 +33,8 @@ body{margin:0}
 .nv .ic{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .nv-c{max-width:1120px;margin:0 auto;padding:0 24px}
 .nv .nv-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:14px 28px;border-radius:var(--raio-btn);font:700 17px/1 var(--fonte-texto);text-decoration:none;background:var(--cor);color:var(--cor-texto);box-shadow:0 10px 30px -10px var(--cor);transition:transform .25s var(--ease),box-shadow .25s var(--ease),filter .2s}
-.nv .nv-btn:hover{transform:translateY(-2px);box-shadow:0 18px 38px -12px var(--cor);filter:brightness(1.07)}
 .nv-btn:active{transform:none}
 .nv .nv-btn.vazio{background:transparent;color:var(--texto);box-shadow:inset 0 0 0 1.5px var(--linha)}
-.nv .nv-btn.vazio:hover{box-shadow:inset 0 0 0 1.5px var(--cor-chip);color:var(--cor-chip);filter:none}
 .nv :is(a,button,summary):focus-visible{outline:3px solid var(--cor-chip);outline-offset:3px}
 .nv-nav{position:sticky;top:0;z-index:30;display:grid;grid-template-columns:1fr auto;align-items:center;gap:16px;padding:12px 24px;transition:background .3s,box-shadow .3s}
 .rolou .nv-nav{background:var(--nav);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 1px 0 var(--linha)}
@@ -58,7 +56,6 @@ body{margin:0}
 .nv-arte{position:relative;display:grid;place-items:center}
 .nv-faixa{overflow:hidden;padding:22px 0;border-block:1px solid var(--linha);background:var(--fundo2)}
 .nv-trilho{display:flex;width:max-content;animation:nv-desliza var(--vel,40s) linear infinite}
-.nv-faixa:hover .nv-trilho{animation-play-state:paused}
 .nv-trilho>span{display:flex}
 .nv-trilho>span>span{display:inline-flex;align-items:center;gap:28px;padding-right:28px;font:700 clamp(22px,2.8vw,34px)/1 var(--fonte-titulo);letter-spacing:-.02em;white-space:nowrap}
 .nv-trilho>span>span::after{content:"";width:11px;height:11px;border-radius:50%;background:var(--cor-chip)}
@@ -70,28 +67,22 @@ body{margin:0}
 .nv-cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
 .nv-card{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--linha);border-radius:var(--raio);padding:30px 28px;transition:transform .35s var(--ease),border-color .3s,box-shadow .35s}
 .nv-card::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--cor-chip);transform:scaleX(0);transform-origin:left;transition:transform .45s var(--ease)}
-.nv-card:hover{transform:translateY(-6px);border-color:var(--cor-chip);box-shadow:0 26px 50px -26px var(--sombra)}
-.nv-card:hover::before{transform:none}
 .nv-card .num{display:block;font:700 12px/1 var(--fonte-texto);letter-spacing:.18em;color:var(--cor-chip);margin-bottom:18px}
 .nv-card .ic{display:block;width:36px;height:36px;color:var(--cor-chip);margin-bottom:18px;transition:transform .45s var(--ease)}
-.nv-card:hover .ic{transform:scale(1.15) rotate(-6deg)}
 .nv-card h3{font-size:clamp(24px,2.6vw,30px);line-height:1.1;margin-bottom:10px}
 .nv-card p{color:var(--mudo);font-size:16px}
 .nv-passos{counter-reset:p;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
 .nv-passo{counter-increment:p;padding:28px;border:1px solid var(--linha);border-radius:var(--raio);background:var(--card);transition:transform .35s var(--ease),border-color .3s}
 .nv-passo::before{content:"0" counter(p);display:block;font:400 clamp(46px,5vw,64px)/1 var(--fonte-titulo);color:var(--cor-chip);margin-bottom:14px;transition:transform .4s var(--ease);transform-origin:left}
-.nv-passo:hover{transform:translateY(-4px);border-color:var(--cor-chip)}
-.nv-passo:hover::before{transform:scale(1.12)}
 .nv-passo h3{font-size:22px;margin-bottom:6px}
 .nv-passo p{color:var(--mudo);font-size:16px}
 .nv-nums{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
 .nv-num{padding:34px 30px;border-radius:var(--raio);background:var(--escura);color:var(--sobre-escura);transition:transform .35s var(--ease)}
-.nv-num:hover{transform:translateY(-4px)}
 .nv-num b{display:block;font:400 clamp(58px,9vw,96px)/1 var(--fonte-titulo);color:var(--destaque)}
 .nv-num span{opacity:.78;font-size:16px}
 .nv-faq{display:grid;gap:10px;max-width:820px}
 .nv-faq details{border:1px solid var(--linha);border-radius:var(--raio);background:var(--card);transition:border-color .3s}
-.nv-faq details:hover,.nv-faq details[open]{border-color:var(--cor-chip)}
+.nv-faq details[open]{border-color:var(--cor-chip)}
 .nv-faq summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 24px;font:700 18px/1.3 var(--fonte-texto);cursor:pointer;list-style:none}
 .nv-faq summary::-webkit-details-marker{display:none}
 .nv-faq summary svg{color:var(--cor-chip);transition:transform .3s var(--ease)}
@@ -123,6 +114,22 @@ body{margin:0}
 @keyframes nv-pulso{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--cor-chip) 60%,transparent)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
 @keyframes nv-entra{from{transform:translateY(120%);visibility:hidden}to{transform:none;visibility:visible}}
 @keyframes nv-gira{to{transform:rotate(360deg)}}
+@media(hover:hover){
+.nv .nv-btn:hover{transform:translateY(-2px);box-shadow:0 18px 38px -12px var(--cor);filter:brightness(1.07)}
+.nv .nv-btn.vazio:hover{box-shadow:inset 0 0 0 1.5px var(--cor-chip);color:var(--cor-chip);filter:none}
+.nv-card:hover{transform:translateY(-6px);border-color:var(--cor-chip);box-shadow:0 26px 50px -26px var(--sombra)}
+.nv-card:hover::before{transform:none}
+.nv-card:hover .ic{transform:scale(1.15) rotate(-6deg)}
+.nv-passo:hover{transform:translateY(-4px);border-color:var(--cor-chip)}
+.nv-passo:hover::before{transform:scale(1.12)}
+.nv-num:hover{transform:translateY(-4px)}
+.nv-faq details:hover{border-color:var(--cor-chip)}
+.nv-faixa:hover .nv-trilho{animation-play-state:paused}
+}
+@supports (animation-timeline:view()){
+.nv-arte>svg,.nv-arte>.im-quadro,.nv-arte>.lj-cena{animation:nv-deriva linear both;animation-timeline:view()}
+}
+@keyframes nv-deriva{from{transform:translateY(-6%)}to{transform:translateY(6%)}}
 @media(min-width:860px){
 .nv-nav{grid-template-columns:1fr auto auto;gap:36px;padding:14px max(24px,calc((100vw - 1120px)/2 + 24px))}
 .nv-links{display:flex;gap:28px;font-size:15px;font-weight:600}
@@ -140,13 +147,14 @@ html{scroll-behavior:auto}
 
 /** Entrada ao rolar, contador, nav com vidro e abas. Sem dependência. */
 const BASE_JS = `(()=>{const d=document,h=d.documentElement,calmo=matchMedia("(prefers-reduced-motion: reduce)").matches;
-const io=new IntersectionObserver(es=>{for(const e of es){if(!e.isIntersecting)continue;const el=e.target;el.classList.add("in");io.unobserve(el);
+if("IntersectionObserver" in window){const io=new IntersectionObserver(es=>{for(const e of es){if(!e.isIntersecting)continue;const el=e.target;el.classList.add("in");io.unobserve(el);
 const alvo=parseFloat(el.dataset.conta);if(isNaN(alvo)||calmo)continue;const casas=(el.dataset.conta.split(".")[1]||"").length,t0=performance.now();
 const passo=t=>{const p=Math.min(1,(t-t0)/1400),v=alvo*(1-Math.pow(1-p,3));el.textContent=v.toLocaleString("pt-BR",{minimumFractionDigits:casas,maximumFractionDigits:casas});if(p<1)requestAnimationFrame(passo)};requestAnimationFrame(passo)}},{rootMargin:"0px 0px -8% 0px",threshold:.12});
-d.querySelectorAll("[data-r],[data-conta]").forEach(el=>io.observe(el));
+d.querySelectorAll("[data-r],[data-conta]").forEach(el=>io.observe(el))}
 const menu=()=>h.classList.toggle("rolou",scrollY>40);addEventListener("scroll",menu,{passive:true});menu();
 d.querySelectorAll("[data-abas]").forEach(g=>{const bs=[...g.querySelectorAll("[data-aba]")],ps=[...g.querySelectorAll("[data-painel]")];
-const ir=i=>{bs.forEach((b,k)=>b.setAttribute("aria-selected",String(k===i)));ps.forEach((p,k)=>{p.hidden=k!==i})};bs.forEach((b,i)=>b.addEventListener("click",()=>ir(i)));ir(0)});
+const ir=i=>{bs.forEach((b,k)=>{b.setAttribute("aria-selected",String(k===i));b.tabIndex=k===i?0:-1});ps.forEach((p,k)=>{p.hidden=k!==i})};
+bs.forEach((b,i)=>{b.addEventListener("click",()=>ir(i));b.addEventListener("keydown",e=>{const n=e.key==="ArrowRight"?(i+1)%bs.length:e.key==="ArrowLeft"?(i-1+bs.length)%bs.length:e.key==="Home"?0:e.key==="End"?bs.length-1:-1;if(n<0)return;e.preventDefault();ir(n);bs[n].focus()})});ir(0)});
 })()`;
 
 const faixa = (itens: string[]) => {
@@ -197,7 +205,7 @@ function pagina(n: Nicho): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{nome}} | {{cidade}}</title>
 <meta name="description" content="{{categoria}} em {{cidade}}.{{#nota}} Nota {{nota}} no Google.{{/nota}}">
-<script>document.documentElement.classList.add("js")</script>
+<script>if("IntersectionObserver"in window&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("js")</script>
 <style>${n.fontes}
 .nv{${n.tema}}${BASE_CSS}${n.css}</style>
 </head>
@@ -303,8 +311,8 @@ const IMOBILIARIA = pagina({
 .im-badge b{display:block;font:400 22px/1.1 var(--fonte-titulo);color:var(--cor)}
 .im-abas{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:24px}
 .im-abas button{font:700 16px/1 var(--fonte-texto);padding:14px 24px;border-radius:999px;border:1.5px solid var(--linha);background:var(--card);color:var(--texto);cursor:pointer;transition:background .25s,color .25s,border-color .25s,transform .25s var(--ease)}
-.im-abas button:hover{transform:translateY(-2px);border-color:var(--cor)}
 .im-abas button[aria-selected=true]{background:var(--cor);border-color:var(--cor);color:#fff}
+@media(hover:hover){.im-abas button:hover{transform:translateY(-2px);border-color:var(--cor)}}
 .im-painel{display:grid;gap:28px;padding:clamp(28px,4vw,48px);border-radius:var(--raio);background:var(--card);border:1px solid var(--linha);animation:im-troca .5s var(--ease)}
 .im-painel[hidden]{display:none}
 @keyframes im-troca{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -328,10 +336,10 @@ const IMOBILIARIA = pagina({
   corpo:
     faixa(["Comprar", "Vender", "Alugar", "Avaliação de imóvel", "Visitas agendadas", "Documentação", "{{cidade}}"]) +
     secao("servicos", false, "Serviços", "Como posso ajudar", "Cada negócio começa com uma conversa sobre o que você precisa e o quanto pode investir.",
-      `<div data-abas><div class="im-abas" role="tablist" data-r><button role="tab" data-aba aria-selected="true">Comprar</button><button role="tab" data-aba aria-selected="false">Vender</button><button role="tab" data-aba aria-selected="false">Alugar</button></div>` +
-      `<div class="im-painel" data-painel data-r><div><h3>Encontre o imóvel que cabe na sua vida</h3><p>Busca por perfil, visitas agendadas e análise da documentação antes de você fazer proposta.</p></div><ul><li>Filtro por bairro, tamanho e orçamento</li><li>Visitas organizadas no seu horário</li><li>Conferência da matrícula e das certidões</li></ul></div>` +
-      `<div class="im-painel" data-painel hidden><div><h3>Venda com preço justo e sem desgaste</h3><p>Avaliação de mercado, divulgação do imóvel e negociação até a escritura.</p></div><ul><li>Avaliação com base no que a vizinhança vende</li><li>Anúncio e atendimento aos interessados</li><li>Acompanhamento da proposta à escritura</li></ul></div>` +
-      `<div class="im-painel" data-painel hidden><div><h3>Aluguel seguro para os dois lados</h3><p>Para quem aluga e para quem tem imóvel para locar: contrato, garantia e vistoria.</p></div><ul><li>Contrato claro e garantia definida</li><li>Vistoria de entrada e de saída</li><li>Apoio na renovação e no reajuste</li></ul></div></div>`) +
+      `<div data-abas><div class="im-abas" role="tablist" data-r><button role="tab" id="im-t0" aria-controls="im-p0" data-aba aria-selected="true">Comprar</button><button role="tab" id="im-t1" aria-controls="im-p1" data-aba aria-selected="false">Vender</button><button role="tab" id="im-t2" aria-controls="im-p2" data-aba aria-selected="false">Alugar</button></div>` +
+      `<div class="im-painel" role="tabpanel" id="im-p0" aria-labelledby="im-t0" data-painel data-r><div><h3>Encontre o imóvel que cabe na sua vida</h3><p>Busca por perfil, visitas agendadas e análise da documentação antes de você fazer proposta.</p></div><ul><li>Filtro por bairro, tamanho e orçamento</li><li>Visitas organizadas no seu horário</li><li>Conferência da matrícula e das certidões</li></ul></div>` +
+      `<div class="im-painel" role="tabpanel" id="im-p1" aria-labelledby="im-t1" data-painel hidden><div><h3>Venda com preço justo e sem desgaste</h3><p>Avaliação de mercado, divulgação do imóvel e negociação até a escritura.</p></div><ul><li>Avaliação com base no que a vizinhança vende</li><li>Anúncio e atendimento aos interessados</li><li>Acompanhamento da proposta à escritura</li></ul></div>` +
+      `<div class="im-painel" role="tabpanel" id="im-p2" aria-labelledby="im-t2" data-painel hidden><div><h3>Aluguel seguro para os dois lados</h3><p>Para quem aluga e para quem tem imóvel para locar: contrato, garantia e vistoria.</p></div><ul><li>Contrato claro e garantia definida</li><li>Vistoria de entrada e de saída</li><li>Apoio na renovação e no reajuste</li></ul></div></div>`) +
     secao("processo", true, "Passo a passo", "Você sabe em que etapa está o tempo todo.", "Um caminho simples, do primeiro contato às chaves.", passos([
       ["Conversa", "Entendo o que você procura ou quer vender."],
       ["Avaliação ou busca", "Preço de mercado ou imóveis que cabem no seu perfil."],
@@ -383,7 +391,7 @@ const LAVA_JATO = pagina({
 .lj-pacote ul{list-style:none;display:grid;gap:10px;margin:6px 0 14px;font-size:16px;color:#cfe0ff}
 .lj-pacote li::before{content:"✓";color:var(--cor-chip);font-weight:800;margin-right:10px}
 .lj-pacote .nv-btn{margin-top:auto;width:100%;min-height:50px;box-shadow:none;background:rgba(255,255,255,.1);color:var(--texto)}
-.lj-pacote .nv-btn:hover{background:rgba(255,255,255,.2);box-shadow:none}
+@media(hover:hover){.lj-pacote .nv-btn:hover{background:rgba(255,255,255,.2);box-shadow:none}.lj-extras span:hover{transform:translateY(-3px);background:rgba(25,211,255,.14);border-color:var(--cor-chip)}}
 .lj-pacote.top{background:linear-gradient(160deg,#0a5bff,#0a3fb8);border-color:var(--cor-chip)}
 .lj-pacote.top li::before{color:var(--cor)}
 .lj-pacote.top .nv-btn{background:var(--cor);color:var(--cor-texto)}
@@ -391,7 +399,7 @@ const LAVA_JATO = pagina({
 @keyframes lj-reflexo{0%,55%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
 .lj-extras{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
 .lj-extras span{padding:12px 18px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--linha);font-size:15px;transition:transform .25s var(--ease),background .25s,border-color .25s}
-.lj-extras span:hover{transform:translateY(-3px);background:rgba(25,211,255,.14);border-color:var(--cor-chip)}`,
+`,
   marca: "{{nome}}",
   links: [["#servicos", "Serviços"], ["#processo", "Como funciona"], ["#duvidas", "Dúvidas"], ["#contato", "Contato"]],
   cta: "Agendar lavagem",

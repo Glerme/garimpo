@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="{{nome}}, {{categoria}} em {{cidade}}. Veja o endereço e entre em contato.">
+  <meta name="theme-color" content="#f3eee4">
+  <title>{{nome}} | {{cidade}}</title>
+  <link rel="preconnect" href="https://images.unsplash.com">
+  <link rel="preload" as="image" href="https://images.unsplash.com/photo-1552566626-52f8b828add9?w=1400&q=85">
+  <style>
+    @font-face{font-family:Bricolage;src:url('/modelos/bento/bricolage.woff2') format('woff2');font-display:swap;font-weight:300 800}
+    @font-face{font-family:InterTight;src:url('/modelos/bento/inter-tight.woff2') format('woff2');font-display:swap;font-weight:300 800}
+    :root{--paper:#f3eee4;--ink:#17150f;--orange:#e2552a;--green:#2f5a35;--yellow:#f6c75a}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.5 InterTight,Arial,sans-serif}
+    img{display:block;width:100%;height:100%;object-fit:cover}
+    a{color:inherit}
+    a:focus-visible{outline:3px solid var(--orange);outline-offset:4px}
+    h1,h2,h3,p{margin:0}
+    h1,h2,h3,.brand,.stat strong{font-family:Bricolage,Arial,sans-serif;line-height:1;letter-spacing:-.05em}
+    .wrap{width:min(1280px,calc(100% - 32px));margin-inline:auto}
+    .nav{position:sticky;top:12px;z-index:10;display:flex;align-items:center;gap:20px;width:min(1280px,calc(100% - 32px));margin:12px auto 0;padding:10px 12px 10px 22px;border-radius:18px;background:var(--ink);color:#fff;box-shadow:0 16px 38px #17150f30}
+    .brand{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:23px;font-weight:750;text-decoration:none}
+    .nav-links{display:flex;gap:24px;font-size:15px}
+    .nav-links a{padding:9px 12px;border-radius:9px;text-decoration:none;transition:background .25s}
+    .button{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:12px 24px;border-radius:14px;background:var(--orange);color:#fff;font-size:18px;font-weight:700;text-align:center;text-decoration:none;transition:transform .2s,filter .2s}
+    .button:hover{transform:translateY(-2px);filter:brightness(1.06)}
+    .nav .button{min-height:44px;background:#fff;color:var(--ink);font-size:15px;white-space:nowrap}
+    .eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:14px;font-weight:750;letter-spacing:.14em;text-transform:uppercase}
+    .eyebrow:before{content:"";width:12px;height:12px;border:3px solid currentColor;border-radius:50%}
+    .hero{padding-block:72px 24px}
+    .hero h1{max-width:100%;margin:14px 0 24px;font-size:clamp(58px,12vw,150px);overflow-wrap:anywhere;text-wrap:balance}
+    .hero-lead{display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:24px}
+    .hero-lead p{max-width:570px;font-size:clamp(22px,2.6vw,31px);line-height:1.25}
+    .grid{display:grid;grid-template-columns:1.15fr .85fr .85fr;grid-template-rows:260px 260px;gap:12px}
+    .tile{position:relative;overflow:hidden;border-radius:26px;background:#fff}
+    .tile img{transition:transform .5s}
+    .tile:hover img{transform:scale(1.04)}
+    .tile.main{grid-row:span 2}
+    .tile.wide{grid-column:span 2}
+    .tile .caption{position:absolute;left:16px;bottom:16px;padding:8px 14px;border-radius:99px;background:#fff;color:var(--ink);font-size:14px;font-weight:700}
+    .stat{display:flex;flex-direction:column;justify-content:space-between;padding:26px;background:var(--orange);color:#fff}
+    .stat strong{font-size:clamp(35px,4vw,60px)}
+    .stat span{font-size:17px}
+    .stat.green{background:var(--green)}
+    .ticker{overflow:hidden;margin-top:24px;padding:16px 0;background:var(--ink);color:var(--yellow);font:700 clamp(22px,3vw,42px)/1.1 Bricolage,Arial,sans-serif;letter-spacing:-.03em}
+    .ticker-track{display:flex;width:max-content;animation:marquee 32s linear infinite}
+    .ticker-track span{flex:none;padding-right:48px;white-space:nowrap}
+    .ticker:hover .ticker-track{animation-play-state:paused}
+    .section{padding-block:100px}
+    .section h2{max-width:950px;margin:16px 0 24px;font-size:clamp(48px,7vw,94px);text-wrap:balance}
+    .section-intro{max-width:650px;font-size:23px;line-height:1.35}
+    .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:36px}
+    .card{overflow:hidden;border-radius:26px;background:#fff;transition:box-shadow .35s}
+    .card .photo{height:260px;overflow:hidden}
+    .card .photo img{transition:transform 1s cubic-bezier(.2,.7,.2,1)}
+    .card-content{padding:26px}
+    .card-content small{font-weight:800;letter-spacing:.14em;color:var(--orange)}
+    .card h3{margin:12px 0;font-size:32px}
+    .card p{color:#514e48}
+    .about{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch}
+    .about-photo{min-height:580px;overflow:hidden;border-radius:26px}
+    .about-copy{display:flex;flex-direction:column;justify-content:center;padding:clamp(28px,5vw,70px);border-radius:26px;background:#fff}
+    .about-copy h2{margin:16px 0 28px;font-size:clamp(48px,6vw,80px)}
+    .about-copy p{max-width:560px;font-size:22px;line-height:1.4}
+    .about-copy .button{align-self:flex-start;margin-top:30px}
+    .tabs{margin-top:36px}
+    .tab-buttons{display:none;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px;border-radius:16px;background:#fff}
+    .tabs-ready .tab-buttons{display:grid}
+    .tab-buttons button{min-height:54px;border:0;border-radius:12px;background:transparent;color:var(--ink);font:700 17px InterTight,Arial,sans-serif;cursor:pointer;transition:background .3s,color .3s}
+    .tab-buttons button[aria-selected=true]{background:var(--ink);color:#fff}
+    .tab-buttons button:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+    .tab-panel{display:grid;grid-template-columns:1.2fr .8fr;gap:12px;margin-top:12px}
+    .tab-panel[hidden]{display:none}
+    .tab-photo{height:420px;overflow:hidden;border-radius:26px}
+    .tab-copy{display:flex;flex-direction:column;justify-content:space-between;min-height:420px;padding:clamp(28px,5vw,60px);border-radius:26px;background:#fff}
+    .tab-copy b{font:700 72px/1 Bricolage,Arial,sans-serif;color:var(--orange)}
+    .tab-copy h3{margin-bottom:16px;font-size:clamp(38px,4vw,56px)}
+    .tab-copy p{font-size:21px}
+    .banner{position:relative;display:grid;place-items:center;min-height:520px;overflow:hidden;background:var(--ink);color:#fff;text-align:center}
+    .banner img{position:absolute;inset:0;opacity:.58}
+    .banner:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#17150f70,#17150f18,#17150f70)}
+    .banner h2{position:relative;z-index:1;width:min(1000px,calc(100% - 32px));font-size:clamp(56px,10vw,130px)}
+    .info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:36px}
+    .info-card{display:flex;flex-direction:column;min-height:290px;padding:30px;border-radius:26px;background:#fff;transition:box-shadow .35s}
+    .info-card:nth-child(2){background:var(--orange);color:#fff}
+    .info-card:nth-child(3){background:var(--yellow)}
+    .info-card small{font-weight:800;letter-spacing:.14em}
+    .info-card h3{margin:auto 0 16px;font-size:clamp(32px,3vw,42px)}
+    .info-card p{font-size:19px}
+    .faq{display:grid;grid-template-columns:.8fr 1.2fr;gap:50px;align-items:start}
+    .faq-list{display:grid;gap:10px;interpolate-size:allow-keywords}
+    .faq-list details{padding:22px 26px;border-radius:18px;background:#fff}
+    .faq-list summary{cursor:pointer;font-size:23px;font-weight:700;list-style:none}
+    .faq-list summary::-webkit-details-marker{display:none}
+    .faq-list summary:after{content:'+';display:inline-block;float:right;margin-left:12px;color:var(--orange);font-size:30px;line-height:1;transition:transform .35s}
+    .faq-list details[open] summary:after{transform:rotate(45deg)}
+    .faq-list details p{padding-top:14px;color:#514e48}
+    .faq-list details::details-content{block-size:0;opacity:0;overflow:clip;transition:block-size .4s cubic-bezier(.2,.7,.2,1),opacity .3s ease,content-visibility .4s allow-discrete}
+    .faq-list details[open]::details-content{block-size:auto;opacity:1}
+    @starting-style{.faq-list details[open]::details-content{block-size:0;opacity:0}}
+    .visit{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:100px}
+    .visit-copy{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:500px;padding:clamp(26px,5vw,70px);border-radius:26px;background:var(--green);color:#fff}
+    .visit h2{margin:16px 0 22px;font-size:clamp(48px,6vw,82px)}
+    .visit address{font-style:normal;font-size:22px}
+    .visit-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
+    .visit-actions .button{background:var(--yellow);color:var(--ink)}
+    .visit-actions .button.secondary{border:1px solid #ffffff80;background:transparent;color:#fff}
+    .visit-photo{min-height:500px;overflow:hidden;border-radius:26px}
+    footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:28px 0 110px;border-top:1px solid #17150f30;font-size:15px}
+    .bottom{position:fixed;right:0;bottom:0;left:0;z-index:11;display:none;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--paper);box-shadow:0 -5px 20px #17150f20}
+    .bottom .button{width:100%}
+    @media(hover:hover){
+      .nav-links a:hover{background:#ffffff20}
+      .card:hover{box-shadow:0 18px 36px #17150f1c}
+      .card:hover .photo img{transform:scale(1.08)}
+      .info-card:hover{box-shadow:0 18px 36px #17150f1c}
+      .tab-buttons button:hover:not([aria-selected=true]){background:var(--paper)}
+    }
+    @media(max-width:1050px){.cards{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:850px){.nav-links{display:none}.hero{padding-top:48px}.grid{grid-template-columns:1fr 1fr;grid-template-rows:360px 180px 230px}.tile.main{grid-column:span 2;grid-row:auto}.tile.wide{grid-column:span 2}.about,.visit,.faq,.tab-panel{grid-template-columns:1fr}.about-photo{min-height:420px}.info-grid{grid-template-columns:1fr}.info-card{min-height:230px}.visit-copy,.visit-photo{min-height:380px}.tab-photo{height:330px}.tab-copy{min-height:300px}}
+    @media(max-width:600px){body{font-size:16px}.nav{padding-left:16px}.nav .button{display:none}.brand{font-size:19px}.hero{padding-top:34px}.hero h1{font-size:clamp(48px,13vw,85px)}.hero-lead{display:block}.hero-lead p{font-size:21px}.hero-lead .button{display:none}.grid{grid-template-rows:300px 160px 190px}.tile{border-radius:18px}.stat{padding:18px}.stat strong{font-size:35px}.section{padding-block:72px}.section h2{font-size:clamp(44px,11vw,68px)}.section-intro{font-size:20px}.cards{grid-template-columns:1fr}.card .photo{height:250px}.about-photo,.about-copy{border-radius:18px}.about-copy p{font-size:19px}.tab-buttons button{font-size:14px}.tab-photo{height:260px}.tab-copy{min-height:250px;border-radius:18px}.banner{min-height:360px}.faq{gap:20px}.visit{margin-bottom:60px}.visit-copy,.visit-photo{min-height:330px;border-radius:18px}.visit-actions{width:100%}.visit-actions .button{width:100%}.bottom{display:block}}
+    @keyframes marquee{to{transform:translateX(-50%)}}
+    @keyframes enter{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+    @keyframes tab-enter{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+    @keyframes bottom-enter{from{transform:translateY(120%);visibility:hidden}to{transform:none;visibility:visible}}
+    .motion .hero .eyebrow,.motion .hero h1,.motion .hero-lead,.motion .grid .tile{animation:enter .8s cubic-bezier(.2,.7,.2,1) both}
+    .motion .hero h1{animation-delay:.08s}.motion .hero-lead{animation-delay:.16s}
+    .motion .grid .tile:nth-child(2){animation-delay:.12s}.motion .grid .tile:nth-child(3){animation-delay:.2s}.motion .grid .tile:nth-child(4){animation-delay:.28s}
+    .motion [data-reveal]{opacity:0;transform:translateY(32px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1);transition-delay:var(--delay,0ms)}
+    .motion [data-reveal="left"]{transform:translateX(-40px)}
+    .motion [data-reveal="right"]{transform:translateX(40px)}
+    .motion [data-reveal="zoom"]{transform:scale(.94)}
+    .motion [data-reveal="photo"]{opacity:1;transform:none;clip-path:inset(12% round 32px);transition:clip-path 1.2s cubic-bezier(.2,.7,.2,1)}
+    .motion [data-reveal].visible{opacity:1;transform:none}
+    .motion [data-reveal="photo"].visible{clip-path:inset(0 round 0)}
+    .motion .tab-panel:not([hidden]){animation:tab-enter .6s cubic-bezier(.2,.7,.2,1)}
+    @supports(animation-timeline:scroll()){
+      .motion .bottom{animation:bottom-enter linear both;animation-timeline:scroll();animation-range:70vh 90vh}
+    }
+    @supports(animation-timeline:view()){
+      @keyframes photo-drift{from{transform:translateY(-6%) scale(1.13)}to{transform:translateY(6%) scale(1.13)}}
+    .motion .visit-photo img,.motion .banner img{animation:photo-drift linear both;animation-timeline:view();animation-range:entry exit}
+    }
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.button,.tile img,.tab-buttons button,.nav-links a,.card,.card .photo img,.info-card,.faq-list summary:after,.faq-list details::details-content{transition:none}.card:hover,.card:hover .photo img,.info-card:hover{transform:none}.ticker-track,.motion .hero .eyebrow,.motion .hero h1,.motion .hero-lead,.motion .grid .tile,.motion .visit-photo img,.motion .banner img,.motion .tab-panel:not([hidden]),.motion .bottom{animation:none}.motion [data-reveal]{opacity:1;transform:none;clip-path:none;transition:none}}
+  </style>
+  <script>if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver'in window)document.documentElement.classList.add('motion')</script>
+</head>
+<body>
+  <nav class="nav" aria-label="Navegação principal">
+    <a class="brand" href="#inicio">{{nome}}</a>
+    <div class="nav-links"><a href="#conheca">Conheça</a><a href="#sobre">Sobre</a><a href="#como">Como funciona</a><a href="#duvidas">Dúvidas</a></div>
+    <a class="button" href="{{tel_link}}">Ligar agora</a>
+  </nav>
+
+  <header class="hero wrap" id="inicio">
+    <span class="eyebrow">{{categoria}} em {{cidade}}</span>
+    <h1>{{nome}}</h1>
+    <div class="hero-lead">
+      <p>Um convite para conhecer o espaço, encontrar o endereço e falar com a equipe.</p>
+      <a class="button" href="#visite">Planeje sua visita</a>
+    </div>
+    <div class="grid" aria-label="Imagens ilustrativas de restaurante">
+      <div class="tile main"><img src="https://images.unsplash.com/photo-1552566626-52f8b828add9?w=1400&q=85" alt="Ambiente de restaurante, imagem ilustrativa" fetchpriority="high"><span class="caption">Conheça o espaço</span></div>
+      <div class="tile stat"><span>Seu próximo encontro</span><strong>à mesa.</strong></div>
+      <div class="tile"><img src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=800&q=85" alt="Mesa de restaurante, imagem ilustrativa" loading="lazy"></div>
+      <div class="tile wide"><img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1200&q=85" alt="Salão de restaurante, imagem ilustrativa" loading="lazy"></div>
+    </div>
+  </header>
+
+  <div class="ticker" aria-hidden="true"><div class="ticker-track"><span>Sente-se. Aproveite. Volte quando quiser. ✳ Sente-se. Aproveite. Volte quando quiser. ✳</span><span>Sente-se. Aproveite. Volte quando quiser. ✳ Sente-se. Aproveite. Volte quando quiser. ✳</span></div></div>
+
+  <main>
+    <section class="section wrap" id="conheca">
+      <span class="eyebrow">Conheça {{nome}}</span>
+      <h2 data-reveal>O primeiro passo é chegar.</h2>
+      <p class="section-intro" data-reveal>Veja onde estamos e entre em contato para saber o cardápio, os horários e as opções disponíveis no dia.</p>
+      <div class="cards">
+        <article class="card" data-reveal><div class="photo"><img src="https://images.unsplash.com/photo-1547592180-85f173990554?w=900&q=85" alt="Prato de comida, imagem ilustrativa" loading="lazy"></div><div class="card-content"><small>01 · CARDÁPIO</small><h3>O que tem hoje?</h3><p>Fale com a equipe para conhecer o cardápio atualizado.</p></div></article>
+        <article class="card" data-reveal style="--delay:100ms"><div class="photo"><img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=900&q=85" alt="Ambiente de restaurante, imagem ilustrativa" loading="lazy"></div><div class="card-content"><small>02 · VISITA</small><h3>Venha conhecer.</h3><p>Encontre o endereço e trace o melhor caminho até aqui.</p></div></article>
+        <article class="card" data-reveal style="--delay:200ms"><div class="photo"><img src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=900&q=85" alt="Serviço de restaurante, imagem ilustrativa" loading="lazy"></div><div class="card-content"><small>03 · HORÁRIOS</small><h3>Quando vir?</h3><p>Confirme os horários de atendimento antes de sair.</p></div></article>
+        <article class="card" data-reveal style="--delay:300ms"><div class="photo"><img src="https://images.unsplash.com/photo-1552566626-52f8b828add9?w=900&q=85" alt="Salão de restaurante, imagem ilustrativa" loading="lazy"></div><div class="card-content"><small>04 · CONTATO</small><h3>Ficou alguma dúvida?</h3><p>Fale com a equipe pelo telefone cadastrado.</p></div></article>
+      </div>
+    </section>
+
+    <section class="section wrap about" id="sobre" aria-labelledby="sobre-titulo">
+      <div class="about-photo" data-reveal="photo"><img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1200&q=85" alt="Interior de restaurante, imagem ilustrativa" loading="lazy"></div>
+      <div class="about-copy" data-reveal="right">
+        <span class="eyebrow">Sobre</span>
+        <h2 id="sobre-titulo">Do outro lado da mesa.</h2>
+        <p>Em {{cidade}}, {{nome}} está a um contato de distância. Consulte o cardápio e confirme os detalhes de atendimento diretamente com a equipe.</p>
+        <a class="button" href="{{tel_link}}">Falar com a equipe</a>
+      </div>
+    </section>
+
+    <section class="section wrap" id="como" aria-labelledby="como-titulo">
+      <span class="eyebrow">Como funciona</span>
+      <h2 id="como-titulo" data-reveal>Do primeiro contato à visita.</h2>
+      <div class="tabs" data-tabs data-reveal>
+        <div class="tab-buttons" role="tablist" aria-label="Etapas da visita">
+          <button type="button" role="tab" id="tab-1" aria-controls="panel-1" aria-selected="true" tabindex="0">Informações</button>
+          <button type="button" role="tab" id="tab-2" aria-controls="panel-2" aria-selected="false" tabindex="-1">Confirmação</button>
+          <button type="button" role="tab" id="tab-3" aria-controls="panel-3" aria-selected="false" tabindex="-1">Caminho</button>
+        </div>
+        <div class="tab-panel" role="tabpanel" id="panel-1" aria-labelledby="tab-1" tabindex="0"><div class="tab-photo"><img src="https://images.unsplash.com/photo-1547592180-85f173990554?w=1100&q=85" alt="Prato de comida, imagem ilustrativa" loading="lazy"></div><div class="tab-copy"><b>01</b><div><h3>Veja o que importa.</h3><p>Consulte o endereço e o telefone do restaurante nesta página.</p></div></div></div>
+        <div class="tab-panel" role="tabpanel" id="panel-2" aria-labelledby="tab-2" tabindex="0"><div class="tab-photo"><img src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1100&q=85" alt="Mesa de restaurante, imagem ilustrativa" loading="lazy"></div><div class="tab-copy"><b>02</b><div><h3>Saiba antes de ir.</h3><p>Pergunte à equipe sobre cardápio, horários e disponibilidade.</p></div></div></div>
+        <div class="tab-panel" role="tabpanel" id="panel-3" aria-labelledby="tab-3" tabindex="0"><div class="tab-photo"><img src="https://images.unsplash.com/photo-1552566626-52f8b828add9?w=1100&q=85" alt="Salão de restaurante, imagem ilustrativa" loading="lazy"></div><div class="tab-copy"><b>03</b><div><h3>Encontre o caminho.</h3><p>Abra o mapa para chegar ao endereço cadastrado.</p></div></div></div>
+      </div>
+    </section>
+
+    <section class="banner" aria-label="Um convite à mesa">
+      <img src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1600&q=85" alt="" loading="lazy">
+      <h2 data-reveal="zoom">Um convite à mesa.</h2>
+    </section>
+
+    <section class="section wrap" id="informacoes">
+      <span class="eyebrow">Antes de vir</span>
+      <h2 data-reveal>Informação boa facilita a visita.</h2>
+      <p class="section-intro" data-reveal>Quer saber o que esperar? Confirme os detalhes diretamente com a equipe antes da visita.</p>
+      <div class="info-grid">
+        <div class="info-card" data-reveal><small>01 · CARDÁPIO</small><h3>O que está disponível?</h3><p>Peça o cardápio atualizado pelo telefone.</p></div>
+        <div class="info-card" data-reveal style="--delay:100ms"><small>02 · HORÁRIOS</small><h3>Quando abre?</h3><p>Confirme o horário de atendimento do dia.</p></div>
+        <div class="info-card" data-reveal style="--delay:200ms"><small>03 · ATENDIMENTO</small><h3>Precisa combinar?</h3><p>Ligue para saber sobre reservas ou outras opções de atendimento.</p></div>
+      </div>
+    </section>
+
+    <section class="section wrap faq" id="duvidas" aria-labelledby="duvidas-titulo">
+      <div><span class="eyebrow">Dúvidas</span><h2 id="duvidas-titulo" data-reveal>Perguntas frequentes.</h2></div>
+      <div class="faq-list">
+        <details data-reveal><summary>Como vejo o cardápio?</summary><p>Entre em contato pelo <a href="{{tel_link}}">telefone</a> para pedir o cardápio atualizado.</p></details>
+        <details data-reveal><summary>Onde fica?</summary><p>{{endereco}}. <a href="{{maps_link}}" target="_blank" rel="noopener noreferrer">Ver no mapa</a>.</p></details>
+        <details data-reveal><summary>Qual é o horário?</summary><p>Confirme os horários de atendimento pelo <a href="{{tel_link}}">telefone</a>.</p></details>
+        <details data-reveal><summary>É preciso reservar?</summary><p>Consulte a equipe para saber se há reservas ou outras formas de atendimento.</p></details>
+      </div>
+    </section>
+
+    <section class="visit wrap" id="visite" aria-labelledby="visit-title">
+      <div class="visit-copy" data-reveal="left">
+        <span class="eyebrow">Onde fica</span>
+        <h2 id="visit-title">A mesa espera por você.</h2>
+        <address>{{endereco}}</address>
+        <div class="visit-actions"><a class="button" href="{{maps_link}}" target="_blank" rel="noopener noreferrer">Ver no mapa</a><a class="button secondary" href="{{tel_link}}">Ligar: {{telefone}}</a></div>
+      </div>
+      <div class="visit-photo" data-reveal="photo"><img src="https://images.unsplash.com/photo-1552566626-52f8b828add9?w=1100&q=85" alt="Salão de restaurante, imagem ilustrativa" loading="lazy"></div>
+    </section>
+  </main>
+
+  <footer class="wrap"><strong>{{nome}} · {{cidade}}</strong><span>Imagens ilustrativas: Unsplash. Confirme cardápio e horários pelo telefone.</span></footer>
+  <div class="bottom"><a class="button" href="{{tel_link}}">Ligar para {{nome}}</a></div>
+  <script>
+    if (document.documentElement.classList.contains('motion')) {
+      const observer = new IntersectionObserver(entries => {
+        for (const entry of entries) if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
+        }
+      }, {threshold: .12});
+      document.querySelectorAll('[data-reveal]').forEach(el => observer.observe(el));
+    }
+    const tabs = document.querySelector('[data-tabs]');
+    const buttons = [...tabs.querySelectorAll('[role="tab"]')];
+    const panels = buttons.map(button => document.getElementById(button.getAttribute('aria-controls')));
+    const showTab = index => {
+      buttons.forEach((button, i) => {
+        button.setAttribute('aria-selected', i === index);
+        button.tabIndex = i === index ? 0 : -1;
+        panels[i].hidden = i !== index;
+      });
+    };
+    buttons.forEach((button, index) => {
+      button.addEventListener('click', () => showTab(index));
+      button.addEventListener('keydown', event => {
+        const next = event.key === 'ArrowRight' ? (index + 1) % buttons.length
+          : event.key === 'ArrowLeft' ? (index - 1 + buttons.length) % buttons.length
+          : event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : -1;
+        if (next < 0) return;
+        event.preventDefault();
+        showTab(next);
+        buttons[next].focus();
+      });
+    });
+    showTab(0);
+    tabs.classList.add('tabs-ready');
+  </script>
+</body>
+</html>
