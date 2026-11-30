@@ -1,9 +1,9 @@
-# Deploy automático do Garimpo (garimpo.glerme.com), que roda pelo Easypanel.
+# Deploy automático na VPS (garimpo.glerme.com, que roda pelo Easypanel/Docker Swarm).
 # Dispara no push para a main (o que acontece quando uma PR é aprovada e mergeada) ou à mão
-# (Actions > Deploy > Run workflow). Passos: typecheck -> POST no webhook de deploy do app
-# "garimpo" no Easypanel. É o Easypanel que faz o build e a troca da versão.
-# O workflow só avisa o Easypanel: acompanhe o build no painel (app garimpo > Implantações).
-# Configuração única (URL do webhook): docs/deploy-vps.md.
+# (Actions > Deploy > Run workflow). Passos: typecheck -> SSH na VPS -> /root/deploy-garimpo.sh main.
+# Esse script (que já existe na VPS) faz o pull, o build das 4 imagens e a troca dos serviços.
+# O workflow NÃO roda docker compose nem o webhook do Easypanel: eles perderiam as variáveis
+# que só o script injeta. Configuração única (chave, secrets, comando forçado): docs/deploy-vps.md.
 name: Deploy
 
 on:
@@ -25,48 +25,62 @@ jobs:
     uses: ./.github/workflows/ci.yml
 
   deploy:
-    name: Avisar o Easypanel
+    name: Deploy na VPS
     needs: typecheck
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
-      - name: Conferir secret
+      - name: Conferir secrets
         env:
-          EASYPANEL_DEPLOY_URL: ${{ secrets.EASYPANEL_DEPLOY_URL }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
-          if [ -z "$EASYPANEL_DEPLOY_URL" ]; then
-            echo "::error title=Secret faltando::Cadastre EASYPANEL_DEPLOY_URL em Settings > Secrets and variables > Actions (a URL do webhook de deploy do app garimpo no Easypanel). Passo a passo em docs/deploy-vps.md."
+          faltam=""
+          for nome in DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS; do
+            [ -n "${!nome}" ] || faltam="$faltam $nome"
+          done
+          if [ -n "$faltam" ]; then
+            echo "::error title=Secrets faltando::Cadastre em Settings > Secrets and variables > Actions:$faltam. Passo a passo em docs/deploy-vps.md."
             exit 1
           fi
 
-      - name: Pedir o deploy ao Easypanel
+      - name: Preparar SSH
         env:
-          EASYPANEL_DEPLOY_URL: ${{ secrets.EASYPANEL_DEPLOY_URL }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
-          # Uma tentativa só (sem --retry): repetir um POST de deploy poderia disparar dois builds.
-          # A URL tem token: não é impressa; o GitHub também mascara o secret nos logs.
-          if ! codigo="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
-              --max-time 30 -X POST "$EASYPANEL_DEPLOY_URL")"; then
-            echo "::error title=Easypanel inacessível::Não foi possível chamar o webhook (rede, DNS ou certificado). Nenhum deploy foi pedido."
-            exit 1
-          fi
-          case "$codigo" in
-            2??) echo "Easypanel aceitou o pedido de deploy (HTTP $codigo). Acompanhe o build no painel." ;;
-            *)
-              echo "::error title=Easypanel recusou o deploy::O webhook respondeu HTTP $codigo. Confira se a URL do secret EASYPANEL_DEPLOY_URL ainda é a do app garimpo (o token muda se for regenerado)."
-              exit 1
-              ;;
-          esac
+          umask 077
+          mkdir -p "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/deploy_key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+
+      - name: Rodar o deploy na VPS
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+        run: |
+          # A chave só roda o comando fixo da VPS (authorized_keys: /root/deploy-garimpo.sh main); o argumento "deploy" é ignorado.
+          ssh -i "$HOME/.ssh/deploy_key" \
+            -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            -o ConnectTimeout=20 -o ServerAliveInterval=30 \
+            -p "${DEPLOY_PORT:-22}" "$DEPLOY_USER@$DEPLOY_HOST" deploy
 
       - name: Conferir se o site responde
         if: ${{ vars.DEPLOY_HEALTHCHECK_URL != '' }}
         env:
           URL: ${{ vars.DEPLOY_HEALTHCHECK_URL }}
         run: |
-          # Só confirma que o site responde; o build novo pode ainda estar rodando no Easypanel.
           curl --fail --silent --show-error --location --max-time 20 \
-            --retry 6 --retry-delay 15 --retry-all-errors -o /dev/null "$URL"
-          echo "Site respondeu em $URL (o build novo pode ainda estar em andamento)."
+            --retry 6 --retry-delay 10 --retry-all-errors -o /dev/null "$URL"
+          echo "Site respondeu em $URL"
+
+      - name: Apagar a chave do runner
+        if: always()
+        run: rm -f "$HOME/.ssh/deploy_key" "$HOME/.ssh/known_hosts"
 
       - name: Resumo
         if: always()
@@ -74,11 +88,9 @@ jobs:
           {
             echo "### Deploy: ${{ job.status }}"
             echo "Commit: \`${GITHUB_SHA::7}\`"
-            if [ "${{ job.status }}" = "success" ]; then
+            if [ "${{ job.status }}" != "success" ]; then
               echo ""
-              echo "O Easypanel recebeu o pedido. O build e a troca da versão acontecem lá: app garimpo > Implantações."
-            else
-              echo ""
-              echo "O pedido de deploy falhou. Veja o log do passo que ficou vermelho. A produção continua na versão anterior."
+              echo "O deploy falhou. Veja o log do passo que ficou vermelho. A produção pode continuar na versão anterior."
+              echo "Para reverter: abra uma PR com \`git revert\` do commit e faça o merge (docs/deploy-vps.md)."
             fi
           } >> "$GITHUB_STEP_SUMMARY"

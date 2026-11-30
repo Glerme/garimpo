@@ -84,50 +84,92 @@ docker compose cp sistema:/app/dados/backups ./backups-vps
 rsync -av usuario@vps:garimpo/backups-vps/ ./garimpo-backups/
 ```
 
-## Produção (garimpo.glerme.com): Easypanel + deploy automático
+## Produção (garimpo.glerme.com): deploy automático
 
-A produção **não** roda pelo `docker compose` deste repositório: ela roda no **Easypanel** (serviço `apps_garimpo`, com o Traefik na frente). O Easypanel faz o build a partir de um clone do GitHub. Não rode `docker compose up` na VPS para atualizar a produção: subiria uma segunda pilha disputando a porta do serviço no ar.
+A produção **não** roda pelo `docker-compose.yml` deste repositório. Ela roda no **Easypanel** (Docker Swarm, com o Traefik na frente), no projeto `apps`, em quatro serviços: `apps_garimpo`, `apps_garimpo-rastro`, `apps_garimpo-whatsapp` e `apps_garimpo-voz`. O deploy é feito pelo script **`/root/deploy-garimpo.sh [branch]`** (padrão `main`), que já existe na VPS. Ele:
 
-O fluxo é: **PR → CI → aprovação → merge → webhook → o Easypanel faz o build**.
+1. faz `git pull --ff-only` em `/etc/easypanel/projects/apps/garimpo/code` (o clone que o Easypanel usa);
+2. guarda a imagem atual com a tag `:anterior` (para reverter);
+3. constrói em paralelo as 4 imagens (`easypanel/apps/garimpo` e, a partir de `./servicos/*`, `-rastro`, `-whatsapp` e `-voz`);
+4. só então troca os 4 serviços do swarm, reinjetando com `--env-add` as variáveis que o painel do Easypanel não conhece (`RASTRO_URL`/`TOKEN`, `WHATSAPP_URL`/`TOKEN`, `VOZ_URL`/`TOKEN`, `GIT_SHA`).
+
+> **Não use** o botão/webhook de deploy do Easypanel nem `docker compose up` para atualizar a produção: eles recriariam o serviço **sem** as variáveis do passo 4 e quebrariam a integração com Rastro, WhatsApp e voz. O `docker-compose.yml` e o `/opt/garimpo` não são o que roda no ar.
+
+O GitHub Actions apenas chama esse script por SSH. Fluxo: **PR → CI → aprovação → merge → SSH → `/root/deploy-garimpo.sh main` → serviços trocados**.
 
 1. Abra uma **PR para a `main`**. O workflow `CI` (`.github/workflows/ci.yml`) roda o `npm run typecheck`.
 2. Alguém revisa e **aprova** a PR.
-3. No **merge**, o GitHub recebe o push na `main` e o workflow `Deploy` (`.github/workflows/deploy.yml`) roda: o typecheck (job separado) e, se passar, um `POST` no **webhook de deploy** do app `garimpo` no Easypanel.
-4. O **Easypanel** puxa a `main`, faz o build da imagem e troca a versão. O workflow só avisa o Easypanel; ele não espera o build terminar.
-5. Um workflow de deploy por vez (`concurrency`, sem cancelar o que está rodando). Sem o secret, o workflow falha logo e diz o que falta.
+3. No **merge**, o GitHub recebe o push na `main` e o workflow `Deploy` (`.github/workflows/deploy.yml`) roda: o typecheck (job separado) e, se passar, entra na VPS por SSH com uma **chave dedicada** que só consegue rodar `/root/deploy-garimpo.sh main`.
+4. Um workflow de deploy por vez (`concurrency`, sem cancelar o que está rodando). Sem algum secret, o workflow falha logo e lista quais faltam. Se o script falhar, o job fica vermelho com a saída dele.
 
-Também dá para disparar à mão: **Actions → Deploy → Run workflow** (avisa o Easypanel para publicar a `main` atual). No painel do Easypanel, o botão **Implantar** do app faz o mesmo.
-
-### Configuração única (só o Guilherme)
-
-1. No **Easypanel**: projeto `apps` → app **`garimpo`** → aba **Implantações** (Deployments) → copie a **URL do webhook de deploy** (um endereço com token). Confirme também, em **Fonte** (Source), que o app usa o repositório `Glerme/garimpo` e a branch `main`.
-2. No **GitHub** → Settings → Secrets and variables → Actions → **New repository secret**:
-
-   | Nome | O que vai nele |
-   | --- | --- |
-   | `EASYPANEL_DEPLOY_URL` | a URL do webhook de deploy do app `garimpo` (inteira, com o token) |
-
-3. Opcional, em **Variables** (não é secret): `DEPLOY_HEALTHCHECK_URL`, por exemplo `https://garimpo.glerme.com/entrar`. Depois do pedido, o workflow tenta a URL algumas vezes. Isso só confirma que o site responde; o build novo pode ainda estar rodando.
-4. **Teste**: Actions → Deploy → Run workflow e acompanhe o build no Easypanel.
-
-A URL do webhook tem um token: trate como senha. Nunca coloque no repositório, no chat nem em logs. Se vazar, gere outra no Easypanel e troque o secret.
+Também dá para disparar à mão: **Actions → Deploy → Run workflow** (publica a `main` atual).
 
 ### Ver o resultado
 
-- **GitHub → Actions → Deploy → a execução**: `success` quer dizer que o Easypanel **aceitou o pedido**, não que o build terminou. O resumo mostra o commit.
-- **Easypanel → app `garimpo` → Implantações**: o build, os logs e o estado do deploy. Em **Logs**/**Monitoramento**, a aplicação rodando.
+- **GitHub → Actions → Deploy → a execução**: o log do passo "Rodar o deploy na VPS" traz a saída do script; o resumo mostra `success` ou `failure` e o commit.
+- **Easypanel → projeto `apps`**: `garimpo`, `garimpo-rastro`, `garimpo-voz` e `garimpo-whatsapp`, com estado e logs de cada serviço. **Atenção:** o painel mostra o commit e o estado do último "Syncing" dele, que pode ficar **atrás** do deploy feito pelo script; o que vale é o serviço rodando (e o `GIT_SHA` que o script injeta).
+- Opcional: a variável `DEPLOY_HEALTHCHECK_URL` (ex.: `https://garimpo.glerme.com/entrar`) faz o workflow conferir se o site responde depois do deploy.
 
 ### Reverter
 
 - **Caminho normal:** `git revert <commit ou merge>` numa branch, PR, aprovação e merge. O deploy automático publica a versão revertida e o histórico fica registrado.
-- **Pelo Easypanel:** a aba **Implantações** guarda o histórico de builds. Confira lá se há opção de reimplantar uma versão anterior (esta documentação não verificou a interface). Sem isso, use o caminho normal.
-- Reverter o código **não desfaz** mudanças no banco. Faça cópia antes de mudanças que mexem em tabelas (seção "Backup").
+- **Emergência (sem esperar a PR), na VPS:** o script deixa a imagem anterior com a tag `:anterior`. Para voltar um serviço, aponte-o para ela com `docker service update` (por exemplo `docker service update --image easypanel/apps/garimpo:anterior apps_garimpo`; o mesmo vale para os outros três). Confira o procedimento exato lendo o próprio `/root/deploy-garimpo.sh`: estes comandos seguem a descrição do script e **não foram testados** aqui. Depois corrija a `main`, senão o próximo deploy volta à versão problemática.
+- Reverter a imagem **não desfaz** mudanças no banco. Faça cópia antes de mudanças que mexem em tabelas (seção "Backup").
 
-### O que o deploy atinge
+### Configuração única (só o Guilherme)
 
-O deploy automático reconstrói **só o app `garimpo`**. Os serviços `garimpo-whatsapp`, `garimpo-voz` e `garimpo-rastro` são apps separados no Easypanel e **não** são afetados. Se uma mudança mexer em `servicos/whatsapp`, `servicos/voz` ou `servicos/rastro`, implante esses apps à parte pelo Easypanel (cada um tem o seu botão **Implantar**).
+Faça uma vez; depois cada merge publica sozinho.
 
-> **Proteja a `main`** (sugestão; não é feito pelo workflow): em Settings → Branches, exija PR com ao menos uma aprovação e o check `Typecheck`, e bloqueie push direto. Assim só código revisado e que passa no tsc chega à produção.
+1. **Gere uma chave SSH só para o deploy**, no seu computador (não reutilize chave de outro serviço):
+
+   ```bash
+   ssh-keygen -t ed25519 -N "" -C garimpo-deploy-github -f ./garimpo-deploy
+   ```
+
+2. **Autorize a chave pública na VPS**, restrita ao script. No `/root/.ssh/authorized_keys`, acrescente **uma linha** (cole o conteúdo de `garimpo-deploy.pub` no lugar de `ssh-ed25519 AAAA...`):
+
+   ```
+   command="/root/deploy-garimpo.sh main",restrict ssh-ed25519 AAAA... garimpo-deploy-github
+   ```
+
+   Com `command=` e `restrict`, essa chave não abre shell, não encaminha portas e só consegue rodar o script com a branch `main`. Se preferir um wrapper fino (`/usr/local/bin/garimpo-deploy`, com `exec /root/deploy-garimpo.sh main`), use `command="/usr/local/bin/garimpo-deploy"`. O login do `root` por chave precisa estar liberado no `sshd` (`PermitRootLogin prohibit-password` ou `forced-commands-only`).
+
+3. **Pegue a impressão digital do servidor** (evita ataque de intermediário) e confira com a da VPS:
+
+   ```bash
+   ssh-keyscan -t ed25519 garimpo.glerme.com > known_hosts.txt
+   ssh-keygen -lf known_hosts.txt                    # no seu computador
+   ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub  # na VPS: tem que ser a mesma
+   ```
+
+4. **Cadastre os secrets** em **GitHub → Settings → Secrets and variables → Actions → New repository secret**:
+
+   | Nome | O que vai nele |
+   | --- | --- |
+   | `DEPLOY_HOST` | domínio ou IP da VPS (ex.: `garimpo.glerme.com`) |
+   | `DEPLOY_USER` | `root` (o usuário dono de `/root/deploy-garimpo.sh` e do `authorized_keys` do passo 2) |
+   | `DEPLOY_SSH_KEY` | conteúdo **inteiro** do arquivo `garimpo-deploy` (a chave privada, com as linhas `BEGIN`/`END`) |
+   | `DEPLOY_KNOWN_HOSTS` | conteúdo de `known_hosts.txt` (a linha do `ssh-keyscan`) |
+   | `DEPLOY_PORT` | (opcional) porta SSH, se não for a 22 |
+
+   E, se quiser a checagem do site, em **Variables** (não é secret): `DEPLOY_HEALTHCHECK_URL`.
+
+5. **Apague a chave privada do seu computador** (`rm garimpo-deploy`): ela agora só existe no GitHub Secrets. Nunca coloque chave, senha ou token no repositório, no chat ou em logs.
+
+6. **Teste**: Actions → Deploy → Run workflow e acompanhe o log e o Easypanel. Sem algum secret, o workflow falha logo e lista quais faltam.
+
+> **Proteja a `main`** (sugestão; não é feito pelo workflow): em Settings → Branches, exija PR com ao menos uma aprovação e o check `Typecheck`, e bloqueie push direto. O script constrói e publica o código da `main` como `root`; quem consegue mudar a `main` controla o que roda em produção.
+
+### Propostas para o `/root/deploy-garimpo.sh` (não aplicadas)
+
+Este repositório não altera o script na VPS. Pontos que valem avaliar:
+
+- **Backup do banco antes do deploy.** Hoje ele não faz. Algo como `docker exec $(docker ps -q -f name=apps_garimpo.) npm run backup` antes da troca dos serviços, tolerando falha com aviso.
+- **Healthcheck depois da troca.** Esperar o serviço `apps_garimpo` ficar saudável (ou um `curl` ao domínio) e **falhar o script** se não ficar, para o workflow ficar vermelho. Hoje o job só vê o código de saída do script.
+- **Trava contra deploy simultâneo** (`flock`), para um deploy manual na VPS não colidir com o do GitHub.
+- **Rollback automático** para `:anterior` se o healthcheck falhar.
+
+O painel do Easypanel continua mostrando os 4 serviços normalmente com o fluxo atual.
 
 ## Atualizar à mão (instalação própria com Docker)
 
