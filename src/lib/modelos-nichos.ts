@@ -102,7 +102,7 @@ body{margin:0}
 .nv-num{padding:34px 30px;border-radius:var(--raio);background:var(--escura);color:var(--sobre-escura);transition:transform .35s var(--ease)}
 .nv-num b{display:block;font:400 clamp(58px,9vw,96px)/1 var(--fonte-titulo);color:var(--destaque)}
 .nv-num span{opacity:.78;font-size:16px}
-.nv-faq{display:grid;gap:10px;max-width:820px}
+.nv-faq{display:grid;gap:10px;max-width:820px;interpolate-size:allow-keywords}
 .nv-faq details{border:1px solid var(--linha);border-radius:var(--raio);background:var(--card);transition:border-color .3s}
 .nv-faq details[open]{border-color:var(--cor-chip)}
 .nv-faq summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 24px;font:700 18px/1.3 var(--fonte-texto);cursor:pointer;list-style:none}
@@ -110,6 +110,9 @@ body{margin:0}
 .nv-faq summary svg{color:var(--cor-chip);transition:transform .3s var(--ease)}
 .nv-faq details[open] summary svg{transform:rotate(45deg)}
 .nv-faq p{padding:0 24px 22px;color:var(--mudo);font-size:17px}
+.nv-faq details::details-content{block-size:0;opacity:0;overflow:clip;transition:block-size .4s var(--ease),opacity .3s ease,content-visibility .4s allow-discrete}
+.nv-faq details[open]::details-content{block-size:auto;opacity:1}
+@starting-style{.nv-faq details[open]::details-content{block-size:0;opacity:0}}
 .nv-final{padding:0 24px var(--esp)}
 .nv-final-caixa{position:relative;overflow:hidden;max-width:1120px;margin:0 auto;padding:clamp(40px,7vw,88px);border-radius:calc(var(--raio)*1.6);background:var(--escura);color:var(--sobre-escura)}
 .nv-final-caixa::after{content:"";position:absolute;right:-12%;top:-40%;width:60%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,var(--destaque),transparent 65%);opacity:.18;pointer-events:none}
@@ -164,6 +167,7 @@ body{margin:0}
 @media(prefers-reduced-motion:reduce){
 html{scroll-behavior:auto}
 .js [data-r]{opacity:1;transform:none;clip-path:none;transition:none}
+.nv-faq details::details-content,.nv-faq summary svg{transition:none}
 .nv *,.nv *::before,.nv *::after{animation:none!important}
 }
 `;

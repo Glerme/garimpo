@@ -54,6 +54,9 @@ ele não depende de nota nem de WhatsApp. As fotos dele são imagens ilustrativa
 15. **Dados ausentes**: todo bloco que depende de dado fica dentro de `{{#var}}…{{/var}}` (veja abaixo). Sem nota,
     sem telefone ou sem WhatsApp, a página não mostra bloco vazio, `href=""` nem texto mandando contatar por um canal que não existe (`{{^var}}`).
 16. **JSON-LD** (`schema.org`) com nome, telefone, endereço e nota, tudo condicional. Não invente horários.
+17. **Accordion (FAQ) animado**: `details` com `::details-content` animado (`block-size` e `opacity`, `content-visibility` com `allow-discrete`),
+    `interpolate-size:allow-keywords` na lista e `@starting-style` para a abertura; o ícone gira. Mesmo padrão do Restaurantes · Bento.
+    `prefers-reduced-motion` desliga a transição. Em navegador sem suporte o conteúdo apenas abre sem animar.
 
 Não invente depoimentos, preços, certificações nem números. Texto de apoio é genérico e editável.
 
