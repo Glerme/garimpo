@@ -8,6 +8,7 @@ services:
       DATABASE_URL: ${DATABASE_URL:-file:./dados/garimpo.db}
       RASTRO_URL: http://rastro:4310
       WHATSAPP_URL: http://whatsapp:4320
+      VOZ_URL: http://voz:4330
     expose: ["3000"]
     volumes: ["dados:/app/dados"]
     restart: unless-stopped
@@ -34,6 +35,11 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     depends_on: [sistema]
+  voz:
+    build: ./servicos/voz
+    environment:
+      VOZ_TOKEN: ${VOZ_TOKEN}
+    volumes: ["vozes:/app/.vozes"]
     restart: unless-stopped
 volumes:
   dados:
@@ -41,3 +47,4 @@ volumes:
   sessao:
   caddy_data:
   caddy_config:
+  vozes:
