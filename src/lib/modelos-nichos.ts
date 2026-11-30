@@ -43,7 +43,7 @@ h1{font:400 clamp(52px,11vw,132px)/.95 "Serif",Georgia,serif;letter-spacing:-.02
 section{padding:80px 0;border-bottom:1px solid var(--linha)}
 h2{font:400 clamp(34px,6vw,56px)/1.05 "Serif",Georgia,serif;margin-bottom:12px}
 .sub{color:var(--mudo);max-width:52ch;margin-bottom:40px}
-.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1px;background:var(--linha);border:1px solid var(--linha)}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:1px;background:var(--linha);border:1px solid var(--linha)}
 .cel{background:var(--painel);padding:28px 24px;min-height:150px}
 .cel small{display:block;color:var(--sangue);font-size:12px;letter-spacing:.18em;margin-bottom:14px}
 .cel h3{font:400 26px/1.1 "Serif",Georgia,serif;margin-bottom:8px}
