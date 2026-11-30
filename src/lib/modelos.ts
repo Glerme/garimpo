@@ -92,10 +92,15 @@ export function preencher(html: string, valores: Record<string, string | null | 
     anterior = saida;
     saida = saida.replace(RE_BLOCO, (_, tipo: string, chave: string, dentro: string) => (Boolean(valores[chave]) === (tipo === "#") ? dentro : ""));
   }
-  const troca = (escapar: (v: string) => string) => (_: string, chave: string) => escapar(valores[chave] ?? "");
-  return saida
-    .replace(RE_LD_JSON, (_, abre: string, json: string, fecha: string) => abre + json.replace(RE_MARCA, troca(escaparJson)) + fecha)
-    .replace(RE_MARCA, troca(escaparHtml));
+  const troca = (escapar: (v: string) => string) => (texto: string) => texto.replace(RE_MARCA, (_, chave: string) => escapar(valores[chave] ?? ""));
+  // Uma passada só: o que já foi inserido (ex.: nome com "{{x}}") não é lido de novo como variável.
+  let pronto = "";
+  let fim = 0;
+  for (const m of saida.matchAll(RE_LD_JSON)) {
+    pronto += troca(escaparHtml)(saida.slice(fim, m.index)) + m[1] + troca(escaparJson)(m[2]) + m[3];
+    fim = m.index + m[0].length;
+  }
+  return pronto + troca(escaparHtml)(saida.slice(fim));
 }
 
 export type DadosNegocio = {
