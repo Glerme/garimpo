@@ -84,88 +84,54 @@ docker compose cp sistema:/app/dados/backups ./backups-vps
 rsync -av usuario@vps:garimpo/backups-vps/ ./garimpo-backups/
 ```
 
-## Deploy automático (GitHub Actions)
+## Produção (garimpo.glerme.com): Easypanel + deploy automático
 
-Depois de montar a VPS, o deploy passa a ser automático: **PR → CI → aprovação → merge → deploy**.
+A produção **não** roda pelo `docker compose` deste repositório: ela roda no **Easypanel** (serviço `apps_garimpo`, com o Traefik na frente). O Easypanel faz o build a partir de um clone do GitHub. Não rode `docker compose up` na VPS para atualizar a produção: subiria uma segunda pilha disputando a porta do serviço no ar.
+
+O fluxo é: **PR → CI → aprovação → merge → webhook → o Easypanel faz o build**.
 
 1. Abra uma **PR para a `main`**. O workflow `CI` (`.github/workflows/ci.yml`) roda o `npm run typecheck`.
 2. Alguém revisa e **aprova** a PR.
-3. No **merge**, o GitHub recebe o push na `main` e o workflow `Deploy` (`.github/workflows/deploy.yml`) roda: primeiro o typecheck (job separado); se passar, entra na VPS por SSH e roda o script `scripts/deploy-vps.sh`.
-4. O script faz só `git pull` (avanço simples), uma cópia do banco (`npm run backup`, se o sistema estiver no ar) e `docker compose up -d --build`. Ele **nunca** roda `docker compose down`, `-v` nem `prune`: os volumes (`dados`, `rastro`, `sessao`), o `.env` e o `APP_SECRET` ficam como estão.
-5. Um deploy por vez (`concurrency` no workflow e `flock` no script). Se a VPS não conseguir avançar a `main` (alteração local) ou o sistema não subir, o deploy **falha** com a mensagem do motivo.
+3. No **merge**, o GitHub recebe o push na `main` e o workflow `Deploy` (`.github/workflows/deploy.yml`) roda: o typecheck (job separado) e, se passar, um `POST` no **webhook de deploy** do app `garimpo` no Easypanel.
+4. O **Easypanel** puxa a `main`, faz o build da imagem e troca a versão. O workflow só avisa o Easypanel; ele não espera o build terminar.
+5. Um workflow de deploy por vez (`concurrency`, sem cancelar o que está rodando). Sem o secret, o workflow falha logo e diz o que falta.
 
-Também dá para disparar à mão: **Actions → Deploy → Run workflow** (publica a `main` atual).
+Também dá para disparar à mão: **Actions → Deploy → Run workflow** (avisa o Easypanel para publicar a `main` atual). No painel do Easypanel, o botão **Implantar** do app faz o mesmo.
+
+### Configuração única (só o Guilherme)
+
+1. No **Easypanel**: projeto `apps` → app **`garimpo`** → aba **Implantações** (Deployments) → copie a **URL do webhook de deploy** (um endereço com token). Confirme também, em **Fonte** (Source), que o app usa o repositório `Glerme/garimpo` e a branch `main`.
+2. No **GitHub** → Settings → Secrets and variables → Actions → **New repository secret**:
+
+   | Nome | O que vai nele |
+   | --- | --- |
+   | `EASYPANEL_DEPLOY_URL` | a URL do webhook de deploy do app `garimpo` (inteira, com o token) |
+
+3. Opcional, em **Variables** (não é secret): `DEPLOY_HEALTHCHECK_URL`, por exemplo `https://garimpo.glerme.com/entrar`. Depois do pedido, o workflow tenta a URL algumas vezes. Isso só confirma que o site responde; o build novo pode ainda estar rodando.
+4. **Teste**: Actions → Deploy → Run workflow e acompanhe o build no Easypanel.
+
+A URL do webhook tem um token: trate como senha. Nunca coloque no repositório, no chat nem em logs. Se vazar, gere outra no Easypanel e troque o secret.
 
 ### Ver o resultado
 
-- **Actions → Deploy → a execução**: o resumo mostra `success` ou `failure` e o commit. O log do passo "Rodar o deploy na VPS" traz a saída do script (versão anterior → nova, `docker compose ps`).
-- Opcional: a variável `DEPLOY_HEALTHCHECK_URL` (ex.: `https://garimpo.glerme.com/entrar`) faz o workflow conferir se o site responde depois do deploy.
-- Na VPS: `docker compose ps` e `docker compose logs --tail=100 sistema`.
+- **GitHub → Actions → Deploy → a execução**: `success` quer dizer que o Easypanel **aceitou o pedido**, não que o build terminou. O resumo mostra o commit.
+- **Easypanel → app `garimpo` → Implantações**: o build, os logs e o estado do deploy. Em **Logs**/**Monitoramento**, a aplicação rodando.
 
 ### Reverter
 
 - **Caminho normal:** `git revert <commit ou merge>` numa branch, PR, aprovação e merge. O deploy automático publica a versão revertida e o histórico fica registrado.
-- **Emergência (sem esperar a PR):** na VPS, `cd ~/garimpo && git checkout --detach <commit-bom> && docker compose up -d --build`. No próximo deploy automático o script volta para a `main`.
-- Reverter o código **não desfaz** mudanças no banco. Antes de cada deploy fica uma cópia em `dados/backups` (dentro do volume), e o script falha antes de tocar no banco se algo do `git` der errado.
+- **Pelo Easypanel:** a aba **Implantações** guarda o histórico de builds. Confira lá se há opção de reimplantar uma versão anterior (esta documentação não verificou a interface). Sem isso, use o caminho normal.
+- Reverter o código **não desfaz** mudanças no banco. Faça cópia antes de mudanças que mexem em tabelas (seção "Backup").
 
-### Configuração única
+### O que o deploy atinge
 
-Faça uma vez; depois cada merge publica sozinho.
-
-1. **Instale o script na VPS** (usuário que é dono do clone e roda `docker`):
-
-   ```bash
-   cd ~/garimpo && git pull
-   sudo install -m 755 scripts/deploy-vps.sh /usr/local/bin/garimpo-deploy
-   ```
-
-   Se o clone não estiver em `~/garimpo`, use `GARIMPO_DIR` (passo 3). Reinstale o script quando `scripts/deploy-vps.sh` mudar.
-
-2. **Gere uma chave SSH só para o deploy**, no seu computador (não reutilize chave de outro serviço):
-
-   ```bash
-   ssh-keygen -t ed25519 -N "" -C garimpo-deploy-github -f ./garimpo-deploy
-   ```
-
-3. **Autorize a chave pública na VPS**, restrita ao comando de deploy. No `~/.ssh/authorized_keys` do usuário da VPS, acrescente **uma linha** (cole o conteúdo de `garimpo-deploy.pub` no lugar de `ssh-ed25519 AAAA...`):
-
-   ```
-   command="/usr/local/bin/garimpo-deploy",restrict ssh-ed25519 AAAA... garimpo-deploy-github
-   ```
-
-   Com `command=` e `restrict`, essa chave não abre shell, não encaminha portas e só consegue rodar o script. Clone em outro caminho: `command="env GARIMPO_DIR=/caminho/garimpo /usr/local/bin/garimpo-deploy",restrict ssh-ed25519 ...`.
-
-4. **Pegue a impressão digital do servidor** (evita ataque de intermediário) e confira com a da VPS:
-
-   ```bash
-   ssh-keyscan -t ed25519 garimpo.glerme.com > known_hosts.txt
-   ssh-keygen -lf known_hosts.txt                    # no seu computador
-   ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub  # na VPS: tem que ser a mesma
-   ```
-
-5. **Cadastre os secrets** em **GitHub → Settings → Secrets and variables → Actions → New repository secret**:
-
-   | Nome | O que vai nele |
-   | --- | --- |
-   | `DEPLOY_HOST` | domínio ou IP da VPS (ex.: `garimpo.glerme.com`) |
-   | `DEPLOY_USER` | usuário SSH da VPS que é dono do clone e usa o `docker` |
-   | `DEPLOY_SSH_KEY` | conteúdo **inteiro** do arquivo `garimpo-deploy` (a chave privada, com as linhas `BEGIN`/`END`) |
-   | `DEPLOY_KNOWN_HOSTS` | conteúdo de `known_hosts.txt` (a linha do `ssh-keyscan`) |
-   | `DEPLOY_PORT` | (opcional) porta SSH, se não for a 22 |
-
-   E, se quiser a checagem do site, em **Variables** (não é secret): `DEPLOY_HEALTHCHECK_URL`.
-
-6. **Apague a chave privada do seu computador** (`rm garimpo-deploy`): ela agora só existe no GitHub Secrets. Nunca coloque chave, senha ou token no repositório, no chat ou em logs.
-
-7. **Teste**: Actions → Deploy → Run workflow. Sem algum secret, o workflow falha logo no início e lista quais faltam.
+O deploy automático reconstrói **só o app `garimpo`**. Os serviços `garimpo-whatsapp`, `garimpo-voz` e `garimpo-rastro` são apps separados no Easypanel e **não** são afetados. Se uma mudança mexer em `servicos/whatsapp`, `servicos/voz` ou `servicos/rastro`, implante esses apps à parte pelo Easypanel (cada um tem o seu botão **Implantar**).
 
 > **Proteja a `main`** (sugestão; não é feito pelo workflow): em Settings → Branches, exija PR com ao menos uma aprovação e o check `Typecheck`, e bloqueie push direto. Assim só código revisado e que passa no tsc chega à produção.
->
-> Usuário no grupo `docker` equivale a administrador do servidor. Por isso a chave de deploy só roda o comando fixo acima.
 
-## Atualizar à mão (alternativa)
+## Atualizar à mão (instalação própria com Docker)
 
-Sem o deploy automático, ou numa emergência:
+Para uma instalação própria com o `docker-compose.yml` deste repositório (não é o caso da produção em garimpo.glerme.com, que usa o Easypanel):
 
 ```bash
 cd garimpo
