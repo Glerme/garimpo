@@ -84,7 +84,88 @@ docker compose cp sistema:/app/dados/backups ./backups-vps
 rsync -av usuario@vps:garimpo/backups-vps/ ./garimpo-backups/
 ```
 
-## Atualizar
+## Deploy automático (GitHub Actions)
+
+Depois de montar a VPS, o deploy passa a ser automático: **PR → CI → aprovação → merge → deploy**.
+
+1. Abra uma **PR para a `main`**. O workflow `CI` (`.github/workflows/ci.yml`) roda o `npm run typecheck`.
+2. Alguém revisa e **aprova** a PR.
+3. No **merge**, o GitHub recebe o push na `main` e o workflow `Deploy` (`.github/workflows/deploy.yml`) roda: primeiro o typecheck (job separado); se passar, entra na VPS por SSH e roda o script `scripts/deploy-vps.sh`.
+4. O script faz só `git pull` (avanço simples), uma cópia do banco (`npm run backup`, se o sistema estiver no ar) e `docker compose up -d --build`. Ele **nunca** roda `docker compose down`, `-v` nem `prune`: os volumes (`dados`, `rastro`, `sessao`), o `.env` e o `APP_SECRET` ficam como estão.
+5. Um deploy por vez (`concurrency` no workflow e `flock` no script). Se a VPS não conseguir avançar a `main` (alteração local) ou o sistema não subir, o deploy **falha** com a mensagem do motivo.
+
+Também dá para disparar à mão: **Actions → Deploy → Run workflow** (publica a `main` atual).
+
+### Ver o resultado
+
+- **Actions → Deploy → a execução**: o resumo mostra `success` ou `failure` e o commit. O log do passo "Rodar o deploy na VPS" traz a saída do script (versão anterior → nova, `docker compose ps`).
+- Opcional: a variável `DEPLOY_HEALTHCHECK_URL` (ex.: `https://garimpo.glerme.com/entrar`) faz o workflow conferir se o site responde depois do deploy.
+- Na VPS: `docker compose ps` e `docker compose logs --tail=100 sistema`.
+
+### Reverter
+
+- **Caminho normal:** `git revert <commit ou merge>` numa branch, PR, aprovação e merge. O deploy automático publica a versão revertida e o histórico fica registrado.
+- **Emergência (sem esperar a PR):** na VPS, `cd ~/garimpo && git checkout --detach <commit-bom> && docker compose up -d --build`. No próximo deploy automático o script volta para a `main`.
+- Reverter o código **não desfaz** mudanças no banco. Antes de cada deploy fica uma cópia em `dados/backups` (dentro do volume), e o script falha antes de tocar no banco se algo do `git` der errado.
+
+### Configuração única
+
+Faça uma vez; depois cada merge publica sozinho.
+
+1. **Instale o script na VPS** (usuário que é dono do clone e roda `docker`):
+
+   ```bash
+   cd ~/garimpo && git pull
+   sudo install -m 755 scripts/deploy-vps.sh /usr/local/bin/garimpo-deploy
+   ```
+
+   Se o clone não estiver em `~/garimpo`, use `GARIMPO_DIR` (passo 3). Reinstale o script quando `scripts/deploy-vps.sh` mudar.
+
+2. **Gere uma chave SSH só para o deploy**, no seu computador (não reutilize chave de outro serviço):
+
+   ```bash
+   ssh-keygen -t ed25519 -N "" -C garimpo-deploy-github -f ./garimpo-deploy
+   ```
+
+3. **Autorize a chave pública na VPS**, restrita ao comando de deploy. No `~/.ssh/authorized_keys` do usuário da VPS, acrescente **uma linha** (cole o conteúdo de `garimpo-deploy.pub` no lugar de `ssh-ed25519 AAAA...`):
+
+   ```
+   command="/usr/local/bin/garimpo-deploy",restrict ssh-ed25519 AAAA... garimpo-deploy-github
+   ```
+
+   Com `command=` e `restrict`, essa chave não abre shell, não encaminha portas e só consegue rodar o script. Clone em outro caminho: `command="env GARIMPO_DIR=/caminho/garimpo /usr/local/bin/garimpo-deploy",restrict ssh-ed25519 ...`.
+
+4. **Pegue a impressão digital do servidor** (evita ataque de intermediário) e confira com a da VPS:
+
+   ```bash
+   ssh-keyscan -t ed25519 garimpo.glerme.com > known_hosts.txt
+   ssh-keygen -lf known_hosts.txt                    # no seu computador
+   ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub  # na VPS: tem que ser a mesma
+   ```
+
+5. **Cadastre os secrets** em **GitHub → Settings → Secrets and variables → Actions → New repository secret**:
+
+   | Nome | O que vai nele |
+   | --- | --- |
+   | `DEPLOY_HOST` | domínio ou IP da VPS (ex.: `garimpo.glerme.com`) |
+   | `DEPLOY_USER` | usuário SSH da VPS que é dono do clone e usa o `docker` |
+   | `DEPLOY_SSH_KEY` | conteúdo **inteiro** do arquivo `garimpo-deploy` (a chave privada, com as linhas `BEGIN`/`END`) |
+   | `DEPLOY_KNOWN_HOSTS` | conteúdo de `known_hosts.txt` (a linha do `ssh-keyscan`) |
+   | `DEPLOY_PORT` | (opcional) porta SSH, se não for a 22 |
+
+   E, se quiser a checagem do site, em **Variables** (não é secret): `DEPLOY_HEALTHCHECK_URL`.
+
+6. **Apague a chave privada do seu computador** (`rm garimpo-deploy`): ela agora só existe no GitHub Secrets. Nunca coloque chave, senha ou token no repositório, no chat ou em logs.
+
+7. **Teste**: Actions → Deploy → Run workflow. Sem algum secret, o workflow falha logo no início e lista quais faltam.
+
+> **Proteja a `main`** (sugestão; não é feito pelo workflow): em Settings → Branches, exija PR com ao menos uma aprovação e o check `Typecheck`, e bloqueie push direto. Assim só código revisado e que passa no tsc chega à produção.
+>
+> Usuário no grupo `docker` equivale a administrador do servidor. Por isso a chave de deploy só roda o comando fixo acima.
+
+## Atualizar à mão (alternativa)
+
+Sem o deploy automático, ou numa emergência:
 
 ```bash
 cd garimpo

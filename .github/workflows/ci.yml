@@ -1,0 +1,27 @@
+# Typecheck do Garimpo. Roda em toda PR para a main e também é chamado pelo deploy.yml
+# (workflow_call), para que um código que não passa no tsc nunca chegue à produção.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    name: Typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Instalar dependências
+        run: npm ci --no-audit --no-fund
+      - name: Typecheck
+        run: npm run typecheck
