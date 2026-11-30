@@ -3,7 +3,8 @@ import "server-only";
 import { db } from "@/lib/db";
 import { LISTA_INICIAL } from "@/lib/lista-negra";
 import { MODELO_EXEMPLO } from "@/lib/modelos";
-import { MODELOS_PRONTOS } from "@/lib/modelos-prontos";
+import { MODELOS_PRONTOS as MODELOS_KORELY } from "@/lib/modelos-prontos";
+import { MODELOS_NICHOS } from "@/lib/modelos-nichos";
 import { sincronizarPasta } from "@/lib/skills";
 
 /** O que vem pronto na instalação: lista negra de partida, um modelo de exemplo e as skills da pasta. */
@@ -22,8 +23,10 @@ export async function semear() {
   await sincronizarPasta().catch((e) => console.error("[semente] skills:", e));
 }
 
+const MODELOS_PRONTOS = [...MODELOS_KORELY, ...MODELOS_NICHOS];
+
 /**
- * Põe os modelos prontos (clínica, editorial, bento) uma vez só, inclusive em
+ * Põe os modelos prontos (clínica, editorial, bento, tatuagem, imobiliária, lava jato) uma vez só, inclusive em
  * quem atualizou. Se a pessoa apagar um, ele não volta.
  */
 export async function garantirModelosProntos() {
