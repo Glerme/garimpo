@@ -34,9 +34,12 @@ export type Candidato = { texto: string; onde: string; sugestao: string | null }
 
 const RE_MARCA = /\{\{\s*([a-zA-Z_][\w]*)\s*\}\}/g;
 
-/** Variáveis {{x}} usadas no HTML (inclusive as próprias da pessoa, como {{slogan}}). */
+/** Nomes usados como valor ({{x}}) ou como condição ({{#x}}...{{/x}}, {{^x}}...{{/x}}). */
+const RE_NOMES = /\{\{[#^]?\s*([a-zA-Z_]\w*)\s*\}\}/g;
+
+/** Variáveis usadas no HTML (inclusive as próprias da pessoa, como {{slogan}}), mesmo só como condição. */
 export function marcacoes(html: string): string[] {
-  return [...new Set([...html.matchAll(RE_MARCA)].map((m) => m[1]))];
+  return [...new Set([...html.matchAll(RE_NOMES)].map((m) => m[1]))];
 }
 
 const limpar = (s: string) => s.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
@@ -73,19 +76,26 @@ export function aplicarTrocas(html: string, trocas: Troca[]): string {
 
 const escaparHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
-const RE_BLOCO = /\{\{#([a-zA-Z_]\w*)\}\}([\s\S]*?)\{\{\/\1\}\}/g;
+const RE_BLOCO = /\{\{([#^])([a-zA-Z_]\w*)\}\}([\s\S]*?)\{\{\/\2\}\}/g;
+const RE_LD_JSON = /(<script type="application\/ld\+json">)([\s\S]*?)(<\/script>)/g;
+/** Dentro de JSON-LD o valor vai como texto JSON, não como HTML escapado. */
+const escaparJson = (s: string) => JSON.stringify(s).slice(1, -1).replace(/</g, "\\u003c");
 
 /**
  * Troca {{x}} pelos valores (escapados); variável sem valor some.
- * {{#x}}...{{/x}} mantém o trecho só quando x tem valor (blocos de nomes diferentes podem se aninhar).
+ * {{#x}}...{{/x}} mantém o trecho só quando x tem valor; {{^x}}...{{/x}} só quando x não tem
+ * (blocos de nomes diferentes podem se aninhar). Em <script type="application/ld+json"> os valores saem escapados como JSON.
  */
 export function preencher(html: string, valores: Record<string, string | null | undefined>): string {
   let saida = html;
   for (let anterior = ""; anterior !== saida; ) {
     anterior = saida;
-    saida = saida.replace(RE_BLOCO, (_, chave: string, dentro: string) => (valores[chave] ? dentro : ""));
+    saida = saida.replace(RE_BLOCO, (_, tipo: string, chave: string, dentro: string) => (Boolean(valores[chave]) === (tipo === "#") ? dentro : ""));
   }
-  return saida.replace(RE_MARCA, (_, chave: string) => escaparHtml(valores[chave] ?? ""));
+  const troca = (escapar: (v: string) => string) => (_: string, chave: string) => escapar(valores[chave] ?? "");
+  return saida
+    .replace(RE_LD_JSON, (_, abre: string, json: string, fecha: string) => abre + json.replace(RE_MARCA, troca(escaparJson)) + fecha)
+    .replace(RE_MARCA, troca(escaparHtml));
 }
 
 export type DadosNegocio = {

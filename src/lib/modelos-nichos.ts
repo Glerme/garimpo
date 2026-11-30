@@ -17,6 +17,8 @@ const ICONE_WA = '<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height=
 const ICONE_MAIS = '<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 /** Mostra o trecho só se o negócio tem a variável (ver preencher em modelos.ts). */
 const se = (v: string, html: string) => `{{#${v}}}${html}{{/${v}}}`;
+/** Texto que cita o WhatsApp só quando há número; senão usa a alternativa neutra. */
+const zap = (com: string, sem: string) => `{{#whatsapp_link}}${com}{{/whatsapp_link}}{{^whatsapp_link}}${sem}{{/whatsapp_link}}`;
 const botaoWa = (texto: string, classe = "nv-btn", extra = "") => se("whatsapp_link", `<a class="${classe}" href="${WA_HREF}" target="_blank" rel="noopener"${extra}>${ICONE_WA}${texto}</a>`);
 const ESTRELAS = '<span class="nv-estrelas" role="img" aria-label="Nota {{nota}} de 5">★★★★★</span>';
 
@@ -181,7 +183,7 @@ const final = (titulo: string, texto: string, cta: string) =>
   `<section class="nv-final" id="contato"><div class="nv-final-caixa" data-r="zoom"><h2 class="nv-h2">${titulo}</h2><p class="nv-apoio">${texto}</p>${botaoWa(cta)}<div class="nv-info">${se("endereco", `<div><h3>Endereço</h3><p>{{endereco}}</p>${se("maps_link", '<p><a href="{{maps_link}}" target="_blank" rel="noopener">Abrir no mapa</a></p>')}</div>`)}${se("tel_link", '<div><h3>Telefone</h3><p><a href="{{tel_link}}">{{telefone}}</a></p></div>')}${se("whatsapp_link", `<div><h3>WhatsApp</h3><p><a href="${WA_HREF}" target="_blank" rel="noopener">Chamar agora</a></p></div>`)}</div></div></section>`;
 
 const ldJson = (tipo: string) =>
-  `<script type="application/ld+json">{"@context":"https://schema.org","@type":"${tipo}","name":"{{nome}}"{{#telefone}},"telephone":"{{telefone}}"{{/telefone}},"address":{"@type":"PostalAddress","streetAddress":"{{endereco}}","addressLocality":"{{cidade}}","addressCountry":"BR"}{{#nota}}{{#avaliacoes}},"aggregateRating":{"@type":"AggregateRating","ratingValue":"{{nota_numero}}","reviewCount":"{{avaliacoes}}"}{{/avaliacoes}}{{/nota}}}</script>`;
+  `<script type="application/ld+json">{"@context":"https://schema.org","@type":"${tipo}","name":"{{nome}}"{{#telefone}},"telephone":"{{telefone}}"{{/telefone}},"address":{"@type":"PostalAddress"{{#endereco}},"streetAddress":"{{endereco}}"{{/endereco}}{{#cidade}},"addressLocality":"{{cidade}}"{{/cidade}},"addressCountry":"BR"}{{#nota}}{{#avaliacoes}},"aggregateRating":{"@type":"AggregateRating","ratingValue":"{{nota_numero}}","reviewCount":"{{avaliacoes}}"}{{/avaliacoes}}{{/nota}}}</script>`;
 
 type Nicho = {
   schema: string;
@@ -265,18 +267,18 @@ const TATUAGEM = pagina({
       { titulo: "Autoral", texto: "Desenho criado do zero para você." },
     ])) +
     secao("processo", true, "Como funciona", "Sem pressa e sem surpresa no dia.", "Você sabe em que etapa está, do primeiro contato à cicatrização.", passos([
-      ["Conversa", "Você manda a ideia, o tamanho e o local do corpo pelo WhatsApp."],
+      ["Conversa", `Você manda a ideia, o tamanho e o local do corpo${zap(" pelo WhatsApp", " para o estúdio")}.`],
       ["Projeto e orçamento", "O artista desenha e passa o valor antes de qualquer sinal."],
       ["Sessão", "Biossegurança completa: agulhas novas, luvas e bancada higienizada."],
       ["Cuidados", "Você sai com as instruções de cicatrização e volta para retoque, se precisar."],
     ])) +
     se("nota", secao("prova", false, "Quem já passou por aqui", "Aprovado por quem carrega a arte.", "Notas e avaliações reais do Google.", numeros)) +
-    secao("duvidas", true, "Dúvidas", "O que mais perguntam antes de marcar.", "Não achou a sua? Pergunta no WhatsApp.", faq([
+    secao("duvidas", true, "Dúvidas", "O que mais perguntam antes de marcar.", zap("Não achou a sua? Pergunta no WhatsApp.", "Não achou a sua? Pergunte ao estúdio."), faq([
       ["Dói muito?", "Depende do local do corpo e da sua sensibilidade. O artista conversa antes e faz pausas quando você precisar."],
-      ["Preciso levar o desenho pronto?", "Não. Mande referências pelo WhatsApp e o artista cria o projeto com você."],
+      ["Preciso levar o desenho pronto?", `Não. Mande referências${zap(" pelo WhatsApp", " ao estúdio")} e o artista cria o projeto com você.`],
       ["Como funciona o orçamento?", "Pelo tamanho, nível de detalhe e local do corpo. Você recebe o valor antes de qualquer sinal."],
       ["Qual a idade mínima?", "Atendemos maiores de 18 anos. Menores só com autorização dos responsáveis, conforme a política do estúdio."],
-      ["Como cuido depois da sessão?", "Você recebe as instruções por escrito e pode tirar dúvidas pelo WhatsApp durante toda a cicatrização."],
+      ["Como cuido depois da sessão?", `Você recebe as instruções por escrito e pode tirar dúvidas${zap(" pelo WhatsApp", " com o estúdio")} durante toda a cicatrização.`],
     ])) +
     final("Vamos desenhar a sua?", "Atendimento com hora marcada. Mande a ideia e receba o orçamento sem compromisso.", "Pedir orçamento"),
   rodape: "{{nome}} · {{categoria}} em {{cidade}} · {{ano}}. Serviço para maiores de 18 anos ou com autorização dos responsáveis.",
@@ -331,7 +333,7 @@ const IMOBILIARIA = pagina({
     "Compra, venda e aluguel com acompanhamento do primeiro contato à entrega das chaves, inclusive na papelada.",
     "Falar no WhatsApp",
     ["#servicos", "O que eu faço"],
-    `<div class="im-quadro" data-r="foto">${CASA}</div><div class="im-badge" data-flutua><b>Avaliação sem compromisso</b>Mande o bairro pelo WhatsApp</div>`,
+    `<div class="im-quadro" data-r="foto">${CASA}</div><div class="im-badge" data-flutua><b>Avaliação sem compromisso</b>Mande o bairro${zap(" pelo WhatsApp", " ao corretor")}</div>`,
   ),
   corpo:
     faixa(["Comprar", "Vender", "Alugar", "Avaliação de imóvel", "Visitas agendadas", "Documentação", "{{cidade}}"]) +
@@ -347,14 +349,14 @@ const IMOBILIARIA = pagina({
       ["Documentação", "Contrato, escritura e chaves, sem dor de cabeça."],
     ])) +
     se("nota", secao("prova", false, "Quem já fechou negócio", "Confiança que aparece nas avaliações.", "Notas e avaliações reais do Google.", numeros)) +
-    secao("duvidas", true, "Dúvidas", "O que mais perguntam antes de começar.", "Não achou a sua? Pergunta no WhatsApp.", faq([
-      ["Quanto custa a avaliação do imóvel?", "A avaliação de mercado é feita sem compromisso. Mande o bairro e algumas informações pelo WhatsApp."],
+    secao("duvidas", true, "Dúvidas", "O que mais perguntam antes de começar.", zap("Não achou a sua? Pergunta no WhatsApp.", "Não achou a sua? Pergunte ao corretor."), faq([
+      ["Quanto custa a avaliação do imóvel?", `A avaliação de mercado é feita sem compromisso. Mande o bairro e algumas informações${zap(" pelo WhatsApp", " ao corretor")}.`],
       ["Quais documentos preciso para vender?", "Em geral, matrícula atualizada, documentos dos proprietários e certidões. Ajudo a levantar tudo."],
       ["Como é combinada a comissão?", "Combinamos antes de começar, por escrito, para não haver surpresa no fim."],
       ["Posso financiar o imóvel?", "Sim. Ajudo a simular e a organizar a documentação junto ao banco."],
       ["Quais regiões você atende?", "{{cidade}} e região. Se o imóvel estiver fora, me conte e vejo como ajudar."],
     ])) +
-    final("Quer saber quanto vale seu imóvel?", "Mande o bairro e algumas informações pelo WhatsApp e receba uma avaliação sem compromisso.", "Pedir avaliação"),
+    final("Quer saber quanto vale seu imóvel?", `Mande o bairro e algumas informações${zap(" pelo WhatsApp", " ao corretor")} e receba uma avaliação sem compromisso.`, "Pedir avaliação"),
 });
 
 /* ───────────── Lava jato ───────────── */
@@ -413,7 +415,7 @@ const LAVA_JATO = pagina({
   ),
   corpo:
     faixa(["Lavagem simples", "Lavagem completa", "Polimento", "Higienização", "Vitrificação", "Cristalização de vidros", "Motor", "Motos"]) +
-    secao("servicos", false, "Serviços", "Escolha o serviço", "Valores variam com o porte do veículo. Mande o modelo pelo WhatsApp e receba o preço na hora.",
+    secao("servicos", false, "Serviços", "Escolha o serviço", `Valores variam com o porte do veículo. Mande o modelo${zap(" pelo WhatsApp", " ao lava jato")} e receba o preço na hora.`,
       `<div class="nv-cards">` +
       [
         ["", "Rápida", "Lavagem simples", ["Lavagem externa", "Aspiração interna", "Pretinho nos pneus"]],
@@ -423,21 +425,21 @@ const LAVA_JATO = pagina({
         .map(([c, sel, t, itens], i) => `<article class="nv-card lj-pacote ${c}" data-r style="--d:${i * 80}ms"><span class="sel">${sel}</span><h3>${t}</h3><ul>${(itens as string[]).map((x) => `<li>${x}</li>`).join("")}</ul>${botaoWa("Pedir preço")}</article>`)
         .join("") +
       `</div><div class="lj-extras" data-r><span>Motor</span><span>Lavagem de motos</span><span>Vitrificação</span><span>Cristalização de vidros</span><span>Odorização</span></div>`) +
-    secao("processo", true, "Como funciona", "Do WhatsApp ao carro brilhando.", "Sem fila e sem surpresa no preço.", passos([
-      ["Mande o modelo", "Chame no WhatsApp com o modelo do carro e o serviço que você quer."],
+    secao("processo", true, "Como funciona", zap("Do WhatsApp ao carro brilhando.", "Do pedido ao carro brilhando."), "Sem fila e sem surpresa no preço.", passos([
+      ["Mande o modelo", `${zap("Chame no WhatsApp", "Fale com o lava jato")} com o modelo do carro e o serviço que você quer.`],
       ["Combine o horário", "Você recebe o preço e escolhe o horário que cabe na sua rotina."],
       ["Deixe com a gente", "Lavagem com produto próprio para automotivo, sem agredir a pintura."],
       ["Retire e rode", "Você confere o resultado e leva o carro pronto."],
     ])) +
     se("nota", secao("prova", false, "Quem leva o carro, volta", "A nota fala por nós.", "Notas e avaliações reais do Google.", numeros)) +
-    secao("duvidas", true, "Dúvidas", "O que mais perguntam antes de agendar.", "Não achou a sua? Pergunta no WhatsApp.", faq([
-      ["Preciso agendar?", "Pode vir direto, mas agendar pelo WhatsApp evita espera e garante o horário."],
+    secao("duvidas", true, "Dúvidas", "O que mais perguntam antes de agendar.", zap("Não achou a sua? Pergunta no WhatsApp.", "Não achou a sua? Pergunte à equipe."), faq([
+      ["Preciso agendar?", `Pode vir direto, mas agendar${zap(" pelo WhatsApp", " antes")} evita espera e garante o horário.`],
       ["Quanto tempo demora?", "Depende do serviço e do tamanho do carro. Informamos o prazo na hora de agendar."],
       ["O preço muda conforme o carro?", "Sim, varia com o porte: hatch, sedan, SUV, pickup ou moto. Mande o modelo e passamos o valor."],
       ["Vocês usam produto que não estraga a pintura?", "Usamos produtos próprios para automotivo, escolhidos para proteger a pintura e os plásticos."],
-      ["Como pago?", "Combine a forma de pagamento pelo WhatsApp no momento do agendamento."],
+      ["Como pago?", `Combine a forma de pagamento${zap(" pelo WhatsApp", " com a equipe")} no momento do agendamento.`],
     ])) +
-    final("Bora deixar seu carro brilhando?", "Atendimento por ordem de chegada ou com horário marcado pelo WhatsApp.", "Agendar lavagem"),
+    final("Bora deixar seu carro brilhando?", `Atendimento por ordem de chegada ou com horário marcado${zap(" pelo WhatsApp", " com a equipe")}.`, "Agendar lavagem"),
 });
 
 export const MODELOS_NICHOS: ModeloPronto[] = [
@@ -446,20 +448,20 @@ export const MODELOS_NICHOS: ModeloPronto[] = [
     nome: "Tatuagem · estúdio de tatuagem",
     resumo: "Escuro e autoral: fundo preto, serifa grande, vermelho de destaque, roda animada, estilos e passo a passo. Para estúdio de tatuagem, piercing e arte corporal.",
     html: TATUAGEM,
-    exemplo: { nome: "Ink & Alma Estúdio", categoria: "Estúdio de tatuagem", cidade: "Campinas, SP", endereco: "Rua Barreto Leme, 840, Centro, Campinas - SP", telefone: "(19) 99245-3180", nota: "4,9", nota_numero: "4.9", avaliacoes: "264" },
+    exemplo: { nome: "Ink & Alma Estúdio", categoria: "Estúdio de tatuagem", cidade: "Campinas, SP", endereco: "Rua Barreto Leme, 840, Centro, Campinas - SP", telefone: "(19) 99245-3180", whatsapp_link: "https://wa.me/5519992453180", tel_link: "tel:+5519992453180", maps_link: "https://maps.google.com/?q=Ink+%26+Alma+Est%C3%BAdio+Campinas", nota: "4,9", nota_numero: "4.9", avaliacoes: "264" },
   },
   {
     slug: "garimpo-imobiliaria",
     nome: "Imobiliária · imobiliária e corretor",
     resumo: "Sóbrio e confiável: azul-marinho com dourado, abas de compra, venda e aluguel, chamada para avaliação. Para imobiliária e corretor autônomo.",
     html: IMOBILIARIA,
-    exemplo: { nome: "Marcos Tavares Imóveis", categoria: "Corretor de imóveis", cidade: "Campinas, SP", endereco: "Av. Francisco Glicério, 1100, sala 52, Centro, Campinas - SP", telefone: "(19) 99870-2216", nota: "4,8", nota_numero: "4.8", avaliacoes: "96" },
+    exemplo: { nome: "Marcos Tavares Imóveis", categoria: "Corretor de imóveis", cidade: "Campinas, SP", endereco: "Av. Francisco Glicério, 1100, sala 52, Centro, Campinas - SP", telefone: "(19) 99870-2216", whatsapp_link: "https://wa.me/5519998702216", tel_link: "tel:+5519998702216", maps_link: "https://maps.google.com/?q=Marcos+Tavares+Im%C3%B3veis+Campinas", nota: "4,8", nota_numero: "4.8", avaliacoes: "96" },
   },
   {
     slug: "garimpo-lava-jato",
     nome: "Lava jato · estética automotiva",
     resumo: "Vibrante e direto: azul profundo com amarelo, carro com brilho animado, bolhas, pacotes de lavagem e botão fixo de agendamento. Para lava jato, estética automotiva e polimento.",
     html: LAVA_JATO,
-    exemplo: { nome: "Jato Brilho Auto Wash", categoria: "Lava jato", cidade: "Campinas, SP", endereco: "Av. John Boyd Dunlop, 3200, Jardim Ipaussurama, Campinas - SP", telefone: "(19) 99660-7741", nota: "4,7", nota_numero: "4.7", avaliacoes: "358" },
+    exemplo: { nome: "Jato Brilho Auto Wash", categoria: "Lava jato", cidade: "Campinas, SP", endereco: "Av. John Boyd Dunlop, 3200, Jardim Ipaussurama, Campinas - SP", telefone: "(19) 99660-7741", whatsapp_link: "https://wa.me/5519996607741", tel_link: "tel:+5519996607741", maps_link: "https://maps.google.com/?q=Jato+Brilho+Auto+Wash+Campinas", nota: "4,7", nota_numero: "4.7", avaliacoes: "358" },
   },
 ];

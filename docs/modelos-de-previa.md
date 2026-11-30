@@ -23,7 +23,7 @@ ele não depende de nota nem de WhatsApp. As fotos dele são imagens ilustrativa
 
 - Um modelo é um `ModeloPronto`: `slug`, `nome`, `resumo`, `html`, `exemplo`.
 - `slug` com prefixo: `korely-*` (vindos da Korely) ou `garimpo-*` (feitos aqui). Nunca reutilize.
-- `exemplo` traz **todas** as variáveis que o HTML usa. A tela "Prévias → Modelos" renderiza com ele.
+- `exemplo` traz **todas** as variáveis que o HTML usa, inclusive `whatsapp_link`, `tel_link` e `maps_link` coerentes com o telefone exibido (`/ver-modelo` só completa com valores genéricos o que faltar). A tela "Prévias → Modelos" renderiza com ele.
 - O nome do modelo é `Nicho · para quem é`, como os existentes.
 - Novo modelo de nicho: adicione um item em `MODELOS_NICHOS` (`src/lib/modelos-nichos.ts`).
   `semente.ts` já semeia a lista inteira, uma vez por slug.
@@ -51,7 +51,7 @@ ele não depende de nota nem de WhatsApp. As fotos dele são imagens ilustrativa
     teclado (setas, Home e End), como na base de `modelos-nichos.ts`.
 14. **Paralaxe leve** na arte do topo com `animation-timeline: view()`, dentro de `@supports`. Nunca pode gerar rolagem horizontal.
 15. **Dados ausentes**: todo bloco que depende de dado fica dentro de `{{#var}}…{{/var}}` (veja abaixo). Sem nota,
-    sem telefone ou sem WhatsApp, a página não mostra bloco vazio nem `href=""`.
+    sem telefone ou sem WhatsApp, a página não mostra bloco vazio, `href=""` nem texto mandando contatar por um canal que não existe (`{{^var}}`).
 16. **JSON-LD** (`schema.org`) com nome, telefone, endereço e nota, tudo condicional. Não invente horários.
 
 Não invente depoimentos, preços, certificações nem números. Texto de apoio é genérico e editável.
@@ -60,7 +60,9 @@ Não invente depoimentos, preços, certificações nem números. Texto de apoio 
 
 - `{{nome}}`, `{{cidade}}`, `{{categoria}}`, `{{endereco}}`, `{{telefone}}`, `{{whatsapp_link}}`, `{{tel_link}}`,
   `{{nota}}`, `{{nota_numero}}`, `{{avaliacoes}}`, `{{maps_link}}`, `{{iniciais}}`, `{{ano}}` etc. (lista em `VARIAVEIS`, `src/lib/modelos.ts`).
-- `{{#var}}…{{/var}}` mantém o trecho só se `var` tem valor (`preencher`, `src/lib/modelos.ts`).
+- `{{#var}}…{{/var}}` mantém o trecho só se `var` tem valor; `{{^var}}…{{/var}}` mantém só se **não** tem (`preencher`, `src/lib/modelos.ts`).
+  Use o inverso para trocar texto que cita um canal ausente (ex.: "pelo WhatsApp" → "ao estúdio"). Variável usada só como condição também conta em `marcacoes()`.
+- Em `<script type="application/ld+json">` os valores saem escapados como JSON (aspas, `&`, `<`), nunca como HTML. Campos opcionais (endereço, telefone, nota) vão dentro de `{{#var}}` com a vírgula.
   Blocos de nomes diferentes podem se aninhar; **o mesmo nome não pode se repetir dentro de si**.
 - `telefone`/`tel_link` vêm do telefone do negócio; `whatsapp_link` vem do WhatsApp. Cada um cai no outro só se faltar.
 
