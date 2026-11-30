@@ -12,7 +12,7 @@ Todo modelo novo (nicho de negócio) segue este padrão. Ele vem dos modelos Kor
 | Editorial | `src/lib/modelos-prontos.ts` (`korely-editorial`) | serifa grande, seções escuras, linhas com hover |
 | Bento | `src/lib/modelos-prontos.ts` (`korely-bento`) | blocos, carrossel, abas, números grandes |
 | Restaurantes · Bento | `docs/referencias/restaurantes-bento.html` (cópia do modelo de produção `restaurantes-bento`) | grid bento no topo com blocos de foto e de destaque, abas com teclado, paralaxe, hover só onde há mouse |
-| Tatuagem, Imobiliária, Lava jato | `src/lib/modelos-nichos.ts` | o padrão já aplicado sobre uma base compartilhada, sem foto |
+| Tatuagem, Imobiliária, Lava jato | `src/lib/modelos-nichos.ts` | o padrão já aplicado sobre uma base compartilhada, com fotos do Unsplash e arte SVG de reserva |
 
 O que o Restaurantes · Bento ensina além dos Korely: grid de abertura em "bento" (foto grande, bloco de cor com frase de impacto,
 fotos menores), eyebrow com marcador, cartões com foto que dão zoom lento no hover, banda de convite entre seções, bloco "visite" com
@@ -39,7 +39,8 @@ ele não depende de nota nem de WhatsApp. As fotos dele são imagens ilustrativa
 4. **Nav fixa** que ganha vidro ao rolar (classe `rolou` no `<html>`), com links de seção e botão de WhatsApp.
 5. **Faixa em rolagem contínua** (marquee) com os serviços/palavras do nicho; pausa no hover.
 6. **Hover** em todo elemento clicável: botões sobem e brilham, cartões levantam com borda de destaque, passos e chips reagem.
-7. **Uma arte própria do nicho** no topo (SVG/CSS animado: roda, casa, carro com bolhas). Foto só própria em `public/modelos/<nicho>/` ou imagem ilustrativa externa com `alt` dizendo "imagem ilustrativa" (como no Restaurantes · Bento).
+7. **Arte do nicho com foto**: o topo e pelo menos uma seção (cartões, abas ou banda) levam foto do Unsplash, com a arte
+   SVG/CSS como reserva atrás. Regras em "Fotos" abaixo.
 8. **Seções**, nesta ordem: topo → faixa → serviços (cartões ou abas) → como funciona (passos numerados) → prova (números) →
    dúvidas (FAQ em `details`) → CTA final em caixa com endereço, telefone e WhatsApp → rodapé.
 9. **Barra de WhatsApp fixa no celular**, que entra só depois de rolar (`animation-timeline: scroll()`), e some no desktop.
@@ -55,6 +56,26 @@ ele não depende de nota nem de WhatsApp. As fotos dele são imagens ilustrativa
 16. **JSON-LD** (`schema.org`) com nome, telefone, endereço e nota, tudo condicional. Não invente horários.
 
 Não invente depoimentos, preços, certificações nem números. Texto de apoio é genérico e editável.
+
+## Fotos (Unsplash)
+
+- **Escolha**: só fotos com licença gratuita do Unsplash (a página da foto diz "Fotografia grátis", não "Unsplash+"). Evite fotos com marca,
+  logotipo, placa legível ou rosto em destaque. A foto tem que combinar com o nicho e com a paleta (o tom da foto conversa com `--cor`).
+  Pegue o id real da CDN abrindo a página da foto no navegador (`images.unsplash.com/photo-<timestamp>-<hash>`); o id curto da página
+  não serve. Confira que a URL responde 200 antes de usar.
+- **URL**: `https://images.unsplash.com/photo-<id>?w=<largura>&q=65&auto=format&fit=crop`. Sempre `w`, `q` e `auto=format`. No código, `img()` gera
+  `srcset` em 480, 900 e 1400 px e `sizes`; `sizes` tem que refletir a largura renderizada (ex.: `(min-width:860px) 540px, 100vw`).
+- **Moldura combina com a foto**: foto paisagem em moldura retrato fica ampliada e borrada (a foto é recortada com `object-fit:cover`). Use moldura
+  5/4 ou 4/3 para foto paisagem e 4/5 para retrato, e confira a nitidez a 1440 px.
+- **Carregamento**: a foto do topo (uma só) usa `fetchpriority="high"`; todas as demais `loading="lazy"`, `decoding="async"`. Foto em aba oculta só
+  carrega quando a aba abre.
+- **Alt**: sempre descreve a cena e termina com "imagem ilustrativa". A moldura mostra a legenda "Imagem ilustrativa" enquanto a foto não for do negócio.
+- **Reserva**: cada moldura (`moldura()`) tem a arte SVG/CSS atrás da foto. A imagem tem `data-foto`: se não carregar, o `BASE_JS` a remove e a
+  arte aparece. Teste trocando o host das fotos por um inválido.
+- **Foto real do negócio**: a foto do topo é `{{foto}}` quando existe (alt "Foto de {{nome}}", sem legenda ilustrativa); sem ela entra a do Unsplash
+  (`fotoTopo()`). O `exemplo` do modelo define `foto: ""` para a pré-visualização mostrar o Unsplash.
+- **Peso**: hero até ~150 KB no tamanho que o celular pede (900 px) e soma das fotos de uma página abaixo de ~600 KB a 900 px; fotos abaixo da dobra são lazy.
+- **Sem rolagem horizontal**: moldura nunca maior que o contêiner; decoração dentro da moldura (`overflow:hidden`).
 
 ## Variáveis e blocos condicionais
 

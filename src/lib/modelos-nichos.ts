@@ -5,7 +5,7 @@
  * cards e botões, FAQ, barra de WhatsApp no celular e prefers-reduced-motion.
  * O padrão obrigatório está em docs/modelos-de-previa.md. Aqui ele vive na base
  * (BASE_CSS, BASE_JS e os helpers), e cada nicho só traz tema, arte do topo e conteúdo.
- * Sem foto: a arte é SVG/CSS. Fontes de public/modelos/{editorial,bento}.
+ * Fotos do Unsplash (ilustrativas) com arte SVG/CSS de reserva. Fontes de public/modelos/{editorial,bento}.
  */
 import type { ModeloPronto } from "@/lib/modelos-prontos";
 
@@ -19,7 +19,21 @@ const ICONE_MAIS = '<svg aria-hidden="true" viewBox="0 0 24 24" width="22" heigh
 const se = (v: string, html: string) => `{{#${v}}}${html}{{/${v}}}`;
 /** Texto que cita o WhatsApp só quando há número; senão usa a alternativa neutra. */
 const zap = (com: string, sem: string) => `{{#whatsapp_link}}${com}{{/whatsapp_link}}{{^whatsapp_link}}${sem}{{/whatsapp_link}}`;
+const nao = (v: string, html: string) => `{{^${v}}}${html}{{/${v}}}`;
 const botaoWa = (texto: string, classe = "nv-btn", extra = "") => se("whatsapp_link", `<a class="${classe}" href="${WA_HREF}" target="_blank" rel="noopener"${extra}>${ICONE_WA}${texto}</a>`);
+const unsplash = (id: string, w: number) => `https://images.unsplash.com/photo-${id}?w=${w}&q=65&auto=format&fit=crop`;
+/**
+ * Foto do Unsplash em 3 larguras, preguiçosa fora do topo, com alt sempre "imagem ilustrativa".
+ * `data-foto`: o BASE_JS remove a imagem se ela falhar, e a arte de reserva atrás aparece.
+ */
+const img = (id: string, alt: string, sizes: string, topo = false) =>
+  `<img src="${unsplash(id, 900)}" srcset="${[480, 900, 1400].map((w) => `${unsplash(id, w)} ${w}w`).join(", ")}" sizes="${sizes}" alt="${alt}, imagem ilustrativa" ${topo ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" data-foto>`;
+/** Foto do topo: a variável {{foto}} (foto real do negócio) vence; sem ela entra a do Unsplash. */
+const fotoTopo = (id: string, alt: string, sizes: string) =>
+  se("foto", '<img src="{{foto}}" alt="Foto de {{nome}}" fetchpriority="high" decoding="async" data-foto>') + nao("foto", img(id, alt, sizes, true));
+/** Moldura de foto: arte SVG/CSS de reserva atrás, foto por cima, legenda "Imagem ilustrativa" só quando é a do Unsplash. */
+const moldura = (classe: string, interior: string, reserva = "", legenda = true) =>
+  `<figure class="nv-foto ${classe}" data-r="foto">${reserva}${interior}${legenda ? nao("foto", "<figcaption>Imagem ilustrativa</figcaption>") : ""}</figure>`;
 const ESTRELAS = '<span class="nv-estrelas" role="img" aria-label="Nota {{nota}} de 5">★★★★★</span>';
 
 /** Bloco fixo: reset, botões, nav, chip, hero, faixa, seções, cards, passos, números, FAQ, CTA final, rodapé, barra e movimento. */
@@ -56,6 +70,12 @@ body{margin:0}
 .nv-prova strong{font:400 34px/1 var(--fonte-titulo);color:var(--texto)}
 .nv-estrelas{color:#f5a524;letter-spacing:.12em;font-size:18px}
 .nv-arte{position:relative;display:grid;place-items:center}
+.nv-foto{position:relative;display:block;margin:0;overflow:hidden;border-radius:var(--raio);background:var(--escura);isolation:isolate}
+.nv-foto>svg,.nv-foto>.nv-reserva{position:absolute;inset:0;width:100%;height:100%}
+.nv-foto>img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;transition:transform 1.2s var(--ease)}
+.nv-foto figcaption{position:absolute;z-index:3;left:12px;bottom:12px;padding:7px 12px;border-radius:99px;background:var(--nav);color:var(--texto);font:600 12px/1 var(--fonte-texto);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.nv-foto.topo{width:min(100%,460px);aspect-ratio:4/5;box-shadow:0 40px 80px -40px var(--sombra)}
+.nv-foto.topo figcaption{top:12px;bottom:auto}
 .nv-faixa{overflow:hidden;padding:22px 0;border-block:1px solid var(--linha);background:var(--fundo2)}
 .nv-trilho{display:flex;width:max-content;animation:nv-desliza var(--vel,40s) linear infinite}
 .nv-trilho>span{display:flex}
@@ -68,7 +88,7 @@ body{margin:0}
 .nv-apoio{color:var(--mudo);max-width:56ch;font-size:19px}
 .nv-cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
 .nv-card{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--linha);border-radius:var(--raio);padding:30px 28px;transition:transform .35s var(--ease),border-color .3s,box-shadow .35s}
-.nv-card::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--cor-chip);transform:scaleX(0);transform-origin:left;transition:transform .45s var(--ease)}
+.nv-card::before{content:"";position:absolute;z-index:3;inset:0 0 auto;height:3px;background:var(--cor-chip);transform:scaleX(0);transform-origin:left;transition:transform .45s var(--ease)}
 .nv-card .num{display:block;font:700 12px/1 var(--fonte-texto);letter-spacing:.18em;color:var(--cor-chip);margin-bottom:18px}
 .nv-card .ic{display:block;width:36px;height:36px;color:var(--cor-chip);margin-bottom:18px;transition:transform .45s var(--ease)}
 .nv-card h3{font-size:clamp(24px,2.6vw,30px);line-height:1.1;margin-bottom:10px}
@@ -117,6 +137,7 @@ body{margin:0}
 @keyframes nv-entra{from{transform:translateY(120%);visibility:hidden}to{transform:none;visibility:visible}}
 @keyframes nv-gira{to{transform:rotate(360deg)}}
 @media(hover:hover){
+.nv-foto:hover>img{transform:scale(1.06)}
 .nv .nv-btn:hover{transform:translateY(-2px);box-shadow:0 18px 38px -12px var(--cor);filter:brightness(1.07)}
 .nv .nv-btn.vazio:hover{box-shadow:inset 0 0 0 1.5px var(--cor-chip);color:var(--cor-chip);filter:none}
 .nv-card:hover{transform:translateY(-6px);border-color:var(--cor-chip);box-shadow:0 26px 50px -26px var(--sombra)}
@@ -129,7 +150,7 @@ body{margin:0}
 .nv-faixa:hover .nv-trilho{animation-play-state:paused}
 }
 @supports (animation-timeline:view()){
-.nv-arte>svg,.nv-arte>.im-quadro,.nv-arte>.lj-cena{animation:nv-deriva linear both;animation-timeline:view()}
+.nv-arte>.nv-foto{animation:nv-deriva linear both;animation-timeline:view()}
 }
 @keyframes nv-deriva{from{transform:translateY(-6%)}to{transform:translateY(6%)}}
 @media(min-width:860px){
@@ -153,6 +174,7 @@ if("IntersectionObserver" in window){const io=new IntersectionObserver(es=>{for(
 const alvo=parseFloat(el.dataset.conta);if(isNaN(alvo)||calmo)continue;const casas=(el.dataset.conta.split(".")[1]||"").length,t0=performance.now();
 const passo=t=>{const p=Math.min(1,(t-t0)/1400),v=alvo*(1-Math.pow(1-p,3));el.textContent=v.toLocaleString("pt-BR",{minimumFractionDigits:casas,maximumFractionDigits:casas});if(p<1)requestAnimationFrame(passo)};requestAnimationFrame(passo)}},{rootMargin:"0px 0px -8% 0px",threshold:.12});
 d.querySelectorAll("[data-r],[data-conta]").forEach(el=>io.observe(el))}
+d.querySelectorAll("img[data-foto]").forEach(i=>{i.addEventListener("error",()=>i.remove());if(i.complete&&i.currentSrc&&i.naturalWidth===0)i.remove()});
 const menu=()=>h.classList.toggle("rolou",scrollY>40);addEventListener("scroll",menu,{passive:true});menu();
 d.querySelectorAll("[data-abas]").forEach(g=>{const bs=[...g.querySelectorAll("[data-aba]")],ps=[...g.querySelectorAll("[data-painel]")];
 const ir=i=>{bs.forEach((b,k)=>{b.setAttribute("aria-selected",String(k===i));b.tabIndex=k===i?0:-1});ps.forEach((p,k)=>{p.hidden=k!==i})};
@@ -244,7 +266,11 @@ const TATUAGEM = pagina({
 .tt-roda .a{transform-origin:200px 200px;animation:nv-gira 70s linear infinite}
 .tt-roda .b{transform-origin:200px 200px;animation:nv-gira 46s linear infinite reverse}
 .tt-roda text{fill:var(--texto);font:400 120px/1 var(--fonte-titulo)}
-.tt-selo{position:absolute;right:2%;bottom:6%;padding:12px 16px;background:var(--cor);color:#fff;font:700 12px/1.3 var(--fonte-texto);letter-spacing:.16em;text-transform:uppercase;animation:nv-flutua 5s ease-in-out infinite}`,
+.tt-banda{aspect-ratio:21/9;margin-bottom:16px}
+.tt-banda::after{content:"";position:absolute;inset:0;z-index:2;background:linear-gradient(90deg,rgba(14,14,14,.82),rgba(14,14,14,.1) 70%)}
+.tt-frase{position:absolute;z-index:3;left:clamp(20px,4vw,48px);bottom:clamp(18px,3vw,36px);max-width:14ch;font:400 clamp(30px,5vw,56px)/1 var(--fonte-titulo)}
+@media(max-width:700px){.tt-banda{aspect-ratio:4/3}}
+.tt-selo{z-index:3;position:absolute;right:2%;bottom:6%;padding:12px 16px;background:var(--cor);color:#fff;font:700 12px/1.3 var(--fonte-texto);letter-spacing:.16em;text-transform:uppercase;animation:nv-flutua 5s ease-in-out infinite}`,
   marca: "{{nome}}",
   links: [["#estilos", "Estilos"], ["#processo", "Como funciona"], ["#duvidas", "Dúvidas"], ["#contato", "Contato"]],
   cta: "Pedir orçamento",
@@ -254,7 +280,8 @@ const TATUAGEM = pagina({
     "Projeto feito com você, do traço à cicatrização. Material descartável, ambiente esterilizado e um desenho que só existe em você.",
     "Pedir orçamento no WhatsApp",
     ["#processo", "Como funciona"],
-    '<svg class="tt-roda" viewBox="0 0 400 400" aria-hidden="true"><g fill="none" stroke="currentColor"><circle cx="200" cy="200" r="190" stroke-opacity=".35"/><g class="a"><circle cx="200" cy="200" r="160" stroke-dasharray="2 12" stroke-width="3" stroke-linecap="round"/><path d="M200 36v26M200 338v26M36 200h26M338 200h26" stroke-width="2"/></g><g class="b"><circle cx="200" cy="200" r="128" stroke-opacity=".55" stroke-dasharray="40 10 4 10"/><path d="M200 72l10 24-10 24-10-24zM200 280l10 24-10 24-10-24z" fill="currentColor" stroke="none"/></g><circle cx="200" cy="200" r="92" stroke-opacity=".5"/></g><text x="200" y="236" text-anchor="middle">{{iniciais}}</text></svg><span class="tt-selo">Hora marcada<br>Sem fila</span>',
+    moldura("topo", fotoTopo("1745777723328-6228e34ed2aa", "Tatuador trabalhando em um cliente em estúdio", "(min-width:860px) 460px, 100vw"), '<svg class="tt-roda" viewBox="0 0 400 400" aria-hidden="true"><g fill="none" stroke="currentColor"><circle cx="200" cy="200" r="190" stroke-opacity=".35"/><g class="a"><circle cx="200" cy="200" r="160" stroke-dasharray="2 12" stroke-width="3" stroke-linecap="round"/><path d="M200 36v26M200 338v26M36 200h26M338 200h26" stroke-width="2"/></g><g class="b"><circle cx="200" cy="200" r="128" stroke-opacity=".55" stroke-dasharray="40 10 4 10"/><path d="M200 72l10 24-10 24-10-24zM200 280l10 24-10 24-10-24z" fill="currentColor" stroke="none"/></g><circle cx="200" cy="200" r="92" stroke-opacity=".5"/></g><text x="200" y="236" text-anchor="middle">{{iniciais}}</text></svg>') +
+    '<span class="tt-selo">Hora marcada<br>Sem fila</span>'
   ),
   corpo:
     faixa(["Fineline", "Realismo", "Blackwork", "Old school", "Cobertura", "Autoral", "Retoque"]) +
@@ -266,7 +293,7 @@ const TATUAGEM = pagina({
       { titulo: "Cobertura", texto: "Reforma e cobertura de tatuagens antigas." },
       { titulo: "Autoral", texto: "Desenho criado do zero para você." },
     ])) +
-    secao("processo", true, "Como funciona", "Sem pressa e sem surpresa no dia.", "Você sabe em que etapa está, do primeiro contato à cicatrização.", passos([
+    secao("processo", true, "Como funciona", "Sem pressa e sem surpresa no dia.", "Você sabe em que etapa está, do primeiro contato à cicatrização.", moldura("tt-banda", img("1537209383625-19584677a4d3", "Mão desenhando um projeto de tatuagem no papel", "(min-width:1120px) 1072px, 100vw") + '<div class="tt-frase">Do traço à pele.</div>', "", false) + passos([
       ["Conversa", `Você manda a ideia, o tamanho e o local do corpo${zap(" pelo WhatsApp", " para o estúdio")}.`],
       ["Projeto e orçamento", "O artista desenha e passa o valor antes de qualquer sinal."],
       ["Sessão", "Biossegurança completa: agulhas novas, luvas e bancada higienizada."],
@@ -288,6 +315,9 @@ const TATUAGEM = pagina({
 
 const CASA = `<svg class="im-casa" viewBox="0 0 400 480" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="480" fill="#12263f"/><circle class="sol" cx="310" cy="104" r="44" fill="#b0873a"/><g fill="#1c3a5e"><rect x="26" y="236" width="92" height="244"/><rect x="292" y="196" width="84" height="284"/></g><g fill="#26496f"><rect x="40" y="256" width="14" height="14"/><rect x="66" y="256" width="14" height="14"/><rect x="40" y="288" width="14" height="14"/><rect x="66" y="288" width="14" height="14"/><rect x="310" y="220" width="14" height="14"/><rect x="336" y="220" width="14" height="14"/><rect x="310" y="252" width="14" height="14"/></g><path d="M74 296 L200 192 L326 296 V480 H74Z" fill="#f6f2ea"/><path d="M52 304 L200 180 L348 304" fill="none" stroke="#b0873a" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/><rect x="170" y="384" width="60" height="96" rx="2" fill="#12263f"/><circle cx="218" cy="434" r="3" fill="#b0873a"/><rect class="luz" x="104" y="324" width="44" height="44" fill="#e4c887"/><rect class="luz" x="252" y="324" width="44" height="44" fill="#e4c887"/></svg>`;
 
+const painelIm = (i: number, titulo: string, texto: string, itens: string[], foto: string, alt: string) =>
+  `<div class="im-painel" role="tabpanel" id="im-p${i}" aria-labelledby="im-t${i}" data-painel${i ? " hidden" : " data-r"}><div class="im-txt"><h3>${titulo}</h3><p>${texto}</p><ul>${itens.map((x) => `<li>${x}</li>`).join("")}</ul></div>${moldura("im-foto", img(foto, alt, "(min-width:860px) 480px, 100vw"), "", false)}</div>`;
+
 const IMOBILIARIA = pagina({
   schema: "RealEstateAgent",
   fontes: `@font-face{font-family:"Serif";src:url("/modelos/editorial/instrument-serif.woff2") format("woff2");font-display:swap}
@@ -303,13 +333,12 @@ const IMOBILIARIA = pagina({
 .nv-trilho>span>span::after{background:var(--ouro)}
 .nv-prova strong{color:var(--cor)}
 .nv-final .nv-h2{color:var(--sobre-escura)}
-.im-quadro{position:relative;width:min(100%,440px);aspect-ratio:4/5;border-radius:var(--raio);overflow:hidden;box-shadow:0 40px 80px -40px var(--sombra)}
-.im-casa{position:absolute;inset:0;width:100%;height:100%}
 .im-casa .sol{animation:nv-flutua 7s ease-in-out infinite}
 .im-casa .luz{animation:im-luz 4.5s ease-in-out infinite}
 .im-casa .luz:last-of-type{animation-delay:1.6s}
 @keyframes im-luz{0%,100%{opacity:1}50%{opacity:.45}}
-.im-badge{position:absolute;left:-14px;bottom:28px;z-index:2;padding:14px 18px;background:#fff;border-radius:var(--raio);box-shadow:0 20px 40px -18px var(--sombra);font-size:14px;line-height:1.3;animation:nv-flutua 6s ease-in-out infinite}
+.im-badge{z-index:3;position:absolute;left:-14px;bottom:28px;z-index:2;padding:14px 18px;background:#fff;border-radius:var(--raio);box-shadow:0 20px 40px -18px var(--sombra);font-size:14px;line-height:1.3;animation:nv-flutua 6s ease-in-out infinite}
+@media(max-width:859px){.im-badge{left:8px;bottom:-16px;padding:10px 14px;font-size:12px}.im-badge b{font-size:18px}}
 .im-badge b{display:block;font:400 22px/1.1 var(--fonte-titulo);color:var(--cor)}
 .im-abas{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:24px}
 .im-abas button{font:700 16px/1 var(--fonte-texto);padding:14px 24px;border-radius:999px;border:1.5px solid var(--linha);background:var(--card);color:var(--texto);cursor:pointer;transition:background .25s,color .25s,border-color .25s,transform .25s var(--ease)}
@@ -320,10 +349,12 @@ const IMOBILIARIA = pagina({
 @keyframes im-troca{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .im-painel h3{font-size:clamp(28px,3.4vw,40px);line-height:1.08;margin-bottom:14px;font-weight:400;color:var(--cor)}
 .im-painel p{color:var(--mudo);max-width:50ch}
-.im-painel ul{list-style:none;display:grid;gap:12px}
+.im-painel ul{list-style:none;display:grid;gap:12px;margin-top:22px}
+.im-foto{aspect-ratio:4/3;min-height:240px}
+.nv-foto.im-topo{width:min(100%,540px);aspect-ratio:5/4}
 .im-painel li{display:flex;gap:12px;align-items:baseline}
 .im-painel li::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--ouro);flex:none;transform:translateY(-1px)}
-@media(min-width:860px){.im-painel{grid-template-columns:1fr 1fr;align-items:center}}`,
+@media(min-width:860px){.im-painel{grid-template-columns:1.1fr .9fr;align-items:center}}`,
   marca: '<span class="im-sel" style="display:grid;place-items:center;width:38px;height:38px;border-radius:6px;background:var(--cor);color:#fff;font:400 17px/1 var(--fonte-titulo);letter-spacing:.04em">{{iniciais}}</span>{{nome}}',
   links: [["#servicos", "Serviços"], ["#processo", "Como funciona"], ["#duvidas", "Dúvidas"], ["#contato", "Contato"]],
   cta: "Falar no WhatsApp",
@@ -333,15 +364,15 @@ const IMOBILIARIA = pagina({
     "Compra, venda e aluguel com acompanhamento do primeiro contato à entrega das chaves, inclusive na papelada.",
     "Falar no WhatsApp",
     ["#servicos", "O que eu faço"],
-    `<div class="im-quadro" data-r="foto">${CASA}</div><div class="im-badge" data-flutua><b>Avaliação sem compromisso</b>Mande o bairro${zap(" pelo WhatsApp", " ao corretor")}</div>`,
+    moldura("topo im-topo", fotoTopo("1758448756207-54505680d130", "Casa moderna com grandes janelas e jardim", "(min-width:860px) 540px, 100vw"), CASA) + `<div class="im-badge" data-flutua><b>Avaliação sem compromisso</b>Mande o bairro${zap(" pelo WhatsApp", " ao corretor")}</div>`,
   ),
   corpo:
     faixa(["Comprar", "Vender", "Alugar", "Avaliação de imóvel", "Visitas agendadas", "Documentação", "{{cidade}}"]) +
     secao("servicos", false, "Serviços", "Como posso ajudar", "Cada negócio começa com uma conversa sobre o que você precisa e o quanto pode investir.",
       `<div data-abas><div class="im-abas" role="tablist" data-r><button role="tab" id="im-t0" aria-controls="im-p0" data-aba aria-selected="true">Comprar</button><button role="tab" id="im-t1" aria-controls="im-p1" data-aba aria-selected="false">Vender</button><button role="tab" id="im-t2" aria-controls="im-p2" data-aba aria-selected="false">Alugar</button></div>` +
-      `<div class="im-painel" role="tabpanel" id="im-p0" aria-labelledby="im-t0" data-painel data-r><div><h3>Encontre o imóvel que cabe na sua vida</h3><p>Busca por perfil, visitas agendadas e análise da documentação antes de você fazer proposta.</p></div><ul><li>Filtro por bairro, tamanho e orçamento</li><li>Visitas organizadas no seu horário</li><li>Conferência da matrícula e das certidões</li></ul></div>` +
-      `<div class="im-painel" role="tabpanel" id="im-p1" aria-labelledby="im-t1" data-painel hidden><div><h3>Venda com preço justo e sem desgaste</h3><p>Avaliação de mercado, divulgação do imóvel e negociação até a escritura.</p></div><ul><li>Avaliação com base no que a vizinhança vende</li><li>Anúncio e atendimento aos interessados</li><li>Acompanhamento da proposta à escritura</li></ul></div>` +
-      `<div class="im-painel" role="tabpanel" id="im-p2" aria-labelledby="im-t2" data-painel hidden><div><h3>Aluguel seguro para os dois lados</h3><p>Para quem aluga e para quem tem imóvel para locar: contrato, garantia e vistoria.</p></div><ul><li>Contrato claro e garantia definida</li><li>Vistoria de entrada e de saída</li><li>Apoio na renovação e no reajuste</li></ul></div></div>`) +
+      painelIm(0, "Encontre o imóvel que cabe na sua vida", "Busca por perfil, visitas agendadas e análise da documentação antes de você fazer proposta.", ["Filtro por bairro, tamanho e orçamento", "Visitas organizadas no seu horário", "Conferência da matrícula e das certidões"], "1751945965597-71171ec7a458", "Sala de estar clara e moderna") +
+      painelIm(1, "Venda com preço justo e sem desgaste", "Avaliação de mercado, divulgação do imóvel e negociação até a escritura.", ["Avaliação com base no que a vizinhança vende", "Anúncio e atendimento aos interessados", "Acompanhamento da proposta à escritura"], "1758448756207-54505680d130", "Casa moderna com grandes janelas e jardim") +
+      painelIm(2, "Aluguel seguro para os dois lados", "Para quem aluga e para quem tem imóvel para locar: contrato, garantia e vistoria.", ["Contrato claro e garantia definida", "Vistoria de entrada e de saída", "Apoio na renovação e no reajuste"], "1754613307941-029aa358987e", "Quarto claro com cortinas e janela") + "</div>") +
     secao("processo", true, "Passo a passo", "Você sabe em que etapa está o tempo todo.", "Um caminho simples, do primeiro contato às chaves.", passos([
       ["Conversa", "Entendo o que você procura ou quer vender."],
       ["Avaliação ou busca", "Preço de mercado ou imóveis que cabem no seu perfil."],
@@ -380,15 +411,17 @@ const LAVA_JATO = pagina({
 .nv-passo::before,.nv-num b{font-weight:800}
 .nv .nv-btn.vazio{background:rgba(255,255,255,.08)}
 .nv-final .nv-btn{border-radius:var(--raio-btn)}
-.lj-cena{position:relative;width:100%;max-width:520px;aspect-ratio:13/10;display:grid;place-items:center}
+.nv-foto.lj-foto{width:min(100%,540px);aspect-ratio:5/4}
+.lj-cena{position:absolute;inset:0;display:grid;place-items:center}
 .lj-cena::before{content:"";position:absolute;inset:6% 6% 12%;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--cor-chip),#0a5bff 60%,transparent 62%);opacity:.5;filter:blur(2px);animation:nv-flutua 7s ease-in-out infinite}
 .lj-carro{position:relative;width:100%;filter:drop-shadow(0 24px 30px rgba(0,0,0,.4))}
 .lj-carro .brilho{animation:lj-passa 4.2s ease-in-out infinite}
 @keyframes lj-passa{0%,35%{transform:translateX(0) skewX(-20deg)}100%{transform:translateX(760px) skewX(-20deg)}}
-.lj-bolhas{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.lj-bolhas{z-index:2;position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .lj-bolhas i{position:absolute;bottom:-40px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.1);animation:lj-sobe linear infinite}
 @keyframes lj-sobe{from{transform:translateY(0) scale(.8);opacity:0}15%{opacity:1}to{transform:translateY(-520px) scale(1.1);opacity:0}}
 .lj-pacote{display:flex;flex-direction:column;gap:12px}
+.lj-pacote .nv-foto{margin:-30px -28px 10px;border-radius:0;aspect-ratio:16/10}
 .lj-pacote .sel{font:700 12px/1 var(--fonte-texto);letter-spacing:.14em;text-transform:uppercase;color:var(--cor)}
 .lj-pacote ul{list-style:none;display:grid;gap:10px;margin:6px 0 14px;font-size:16px;color:#cfe0ff}
 .lj-pacote li::before{content:"✓";color:var(--cor-chip);font-weight:800;margin-right:10px}
@@ -411,18 +444,18 @@ const LAVA_JATO = pagina({
     "Lavagem, higienização e polimento com produto de qualidade e cuidado com a pintura. Chame, combine o horário e deixe com a gente.",
     "Agendar no WhatsApp",
     ["#servicos", "Ver serviços"],
-    `<div class="lj-cena"><div class="lj-bolhas">${BOLHAS}</div>${CARRO}</div>`,
+    moldura("topo lj-foto", fotoTopo("1762933855598-273a51b47649", "Carro coberto de espuma em um box de lavagem", "(min-width:860px) 540px, 100vw") + `<div class="lj-bolhas">${BOLHAS}</div>`, `<div class="lj-cena">${CARRO}</div>`),
   ),
   corpo:
     faixa(["Lavagem simples", "Lavagem completa", "Polimento", "Higienização", "Vitrificação", "Cristalização de vidros", "Motor", "Motos"]) +
     secao("servicos", false, "Serviços", "Escolha o serviço", `Valores variam com o porte do veículo. Mande o modelo${zap(" pelo WhatsApp", " ao lava jato")} e receba o preço na hora.`,
       `<div class="nv-cards">` +
       [
-        ["", "Rápida", "Lavagem simples", ["Lavagem externa", "Aspiração interna", "Pretinho nos pneus"]],
-        ["top", "Mais pedida", "Lavagem completa", ["Externa e interna", "Limpeza de painel e portas", "Cera protetora", "Vidros por dentro e por fora"]],
-        ["", "Cuidado total", "Polimento e higienização", ["Polimento da pintura", "Higienização de bancos e teto", "Hidratação de plásticos e couro"]],
+        ["", "Rápida", "Lavagem simples", ["Lavagem externa", "Aspiração interna", "Pretinho nos pneus"], "1750492786588-fa447659b42b", "Pessoa lavando um carro esportivo com espuma"],
+        ["top", "Mais pedida", "Lavagem completa", ["Externa e interna", "Limpeza de painel e portas", "Cera protetora", "Vidros por dentro e por fora"], "1781890424630-ea9e1f931f08", "Carro cinza coberto de espuma"],
+        ["", "Cuidado total", "Polimento e higienização", ["Polimento da pintura", "Higienização de bancos e teto", "Hidratação de plásticos e couro"], "1761934657948-708146148588", "Pano de microfibra sobre o capô de um carro preto"],
       ]
-        .map(([c, sel, t, itens], i) => `<article class="nv-card lj-pacote ${c}" data-r style="--d:${i * 80}ms"><span class="sel">${sel}</span><h3>${t}</h3><ul>${(itens as string[]).map((x) => `<li>${x}</li>`).join("")}</ul>${botaoWa("Pedir preço")}</article>`)
+        .map(([c, sel, t, itens, foto, alt], i) => `<article class="nv-card lj-pacote ${c}" data-r style="--d:${i * 80}ms">${moldura("", img(foto as string, alt as string, "(min-width:860px) 360px, 100vw"), "", false)}<span class="sel">${sel}</span><h3>${t}</h3><ul>${(itens as string[]).map((x) => `<li>${x}</li>`).join("")}</ul>${botaoWa("Pedir preço")}</article>`)
         .join("") +
       `</div><div class="lj-extras" data-r><span>Motor</span><span>Lavagem de motos</span><span>Vitrificação</span><span>Cristalização de vidros</span><span>Odorização</span></div>`) +
     secao("processo", true, "Como funciona", zap("Do WhatsApp ao carro brilhando.", "Do pedido ao carro brilhando."), "Sem fila e sem surpresa no preço.", passos([
@@ -448,20 +481,20 @@ export const MODELOS_NICHOS: ModeloPronto[] = [
     nome: "Tatuagem · estúdio de tatuagem",
     resumo: "Escuro e autoral: fundo preto, serifa grande, vermelho de destaque, roda animada, estilos e passo a passo. Para estúdio de tatuagem, piercing e arte corporal.",
     html: TATUAGEM,
-    exemplo: { nome: "Ink & Alma Estúdio", categoria: "Estúdio de tatuagem", cidade: "Campinas, SP", endereco: "Rua Barreto Leme, 840, Centro, Campinas - SP", telefone: "(19) 99245-3180", whatsapp_link: "https://wa.me/5519992453180", tel_link: "tel:+5519992453180", maps_link: "https://maps.google.com/?q=Ink+%26+Alma+Est%C3%BAdio+Campinas", nota: "4,9", nota_numero: "4.9", avaliacoes: "264" },
+    exemplo: { nome: "Ink & Alma Estúdio", categoria: "Estúdio de tatuagem", cidade: "Campinas, SP", endereco: "Rua Barreto Leme, 840, Centro, Campinas - SP", foto: "", telefone: "(19) 99245-3180", whatsapp_link: "https://wa.me/5519992453180", tel_link: "tel:+5519992453180", maps_link: "https://maps.google.com/?q=Ink+%26+Alma+Est%C3%BAdio+Campinas", nota: "4,9", nota_numero: "4.9", avaliacoes: "264" },
   },
   {
     slug: "garimpo-imobiliaria",
     nome: "Imobiliária · imobiliária e corretor",
     resumo: "Sóbrio e confiável: azul-marinho com dourado, abas de compra, venda e aluguel, chamada para avaliação. Para imobiliária e corretor autônomo.",
     html: IMOBILIARIA,
-    exemplo: { nome: "Marcos Tavares Imóveis", categoria: "Corretor de imóveis", cidade: "Campinas, SP", endereco: "Av. Francisco Glicério, 1100, sala 52, Centro, Campinas - SP", telefone: "(19) 99870-2216", whatsapp_link: "https://wa.me/5519998702216", tel_link: "tel:+5519998702216", maps_link: "https://maps.google.com/?q=Marcos+Tavares+Im%C3%B3veis+Campinas", nota: "4,8", nota_numero: "4.8", avaliacoes: "96" },
+    exemplo: { nome: "Marcos Tavares Imóveis", categoria: "Corretor de imóveis", cidade: "Campinas, SP", endereco: "Av. Francisco Glicério, 1100, sala 52, Centro, Campinas - SP", foto: "", telefone: "(19) 99870-2216", whatsapp_link: "https://wa.me/5519998702216", tel_link: "tel:+5519998702216", maps_link: "https://maps.google.com/?q=Marcos+Tavares+Im%C3%B3veis+Campinas", nota: "4,8", nota_numero: "4.8", avaliacoes: "96" },
   },
   {
     slug: "garimpo-lava-jato",
     nome: "Lava jato · estética automotiva",
     resumo: "Vibrante e direto: azul profundo com amarelo, carro com brilho animado, bolhas, pacotes de lavagem e botão fixo de agendamento. Para lava jato, estética automotiva e polimento.",
     html: LAVA_JATO,
-    exemplo: { nome: "Jato Brilho Auto Wash", categoria: "Lava jato", cidade: "Campinas, SP", endereco: "Av. John Boyd Dunlop, 3200, Jardim Ipaussurama, Campinas - SP", telefone: "(19) 99660-7741", whatsapp_link: "https://wa.me/5519996607741", tel_link: "tel:+5519996607741", maps_link: "https://maps.google.com/?q=Jato+Brilho+Auto+Wash+Campinas", nota: "4,7", nota_numero: "4.7", avaliacoes: "358" },
+    exemplo: { nome: "Jato Brilho Auto Wash", categoria: "Lava jato", cidade: "Campinas, SP", endereco: "Av. John Boyd Dunlop, 3200, Jardim Ipaussurama, Campinas - SP", foto: "", telefone: "(19) 99660-7741", whatsapp_link: "https://wa.me/5519996607741", tel_link: "tel:+5519996607741", maps_link: "https://maps.google.com/?q=Jato+Brilho+Auto+Wash+Campinas", nota: "4,7", nota_numero: "4.7", avaliacoes: "358" },
   },
 ];
