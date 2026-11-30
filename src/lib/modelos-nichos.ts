@@ -481,20 +481,20 @@ export const MODELOS_NICHOS: ModeloPronto[] = [
     nome: "Tatuagem · estúdio de tatuagem",
     resumo: "Escuro e autoral: fundo preto, serifa grande, vermelho de destaque, roda animada, estilos e passo a passo. Para estúdio de tatuagem, piercing e arte corporal.",
     html: TATUAGEM,
-    exemplo: { nome: "Ink & Alma Estúdio", categoria: "Estúdio de tatuagem", cidade: "Campinas, SP", endereco: "Rua Barreto Leme, 840, Centro, Campinas - SP", foto: "", telefone: "(19) 99245-3180", whatsapp_link: "https://wa.me/5519992453180", tel_link: "tel:+5519992453180", maps_link: "https://maps.google.com/?q=Ink+%26+Alma+Est%C3%BAdio+Campinas", nota: "4,9", nota_numero: "4.9", avaliacoes: "264" },
+    exemplo: { nome: "Ink & Alma Estúdio", iniciais: "IA", categoria: "Estúdio de tatuagem", cidade: "Campinas, SP", endereco: "Rua Barreto Leme, 840, Centro, Campinas - SP", foto: "", telefone: "(19) 99245-3180", whatsapp_link: "https://wa.me/5519992453180", tel_link: "tel:+5519992453180", maps_link: "https://maps.google.com/?q=Ink+%26+Alma+Est%C3%BAdio+Campinas", nota: "4,9", nota_numero: "4.9", avaliacoes: "264" },
   },
   {
     slug: "garimpo-imobiliaria",
     nome: "Imobiliária · imobiliária e corretor",
     resumo: "Sóbrio e confiável: azul-marinho com dourado, abas de compra, venda e aluguel, chamada para avaliação. Para imobiliária e corretor autônomo.",
     html: IMOBILIARIA,
-    exemplo: { nome: "Marcos Tavares Imóveis", categoria: "Corretor de imóveis", cidade: "Campinas, SP", endereco: "Av. Francisco Glicério, 1100, sala 52, Centro, Campinas - SP", foto: "", telefone: "(19) 99870-2216", whatsapp_link: "https://wa.me/5519998702216", tel_link: "tel:+5519998702216", maps_link: "https://maps.google.com/?q=Marcos+Tavares+Im%C3%B3veis+Campinas", nota: "4,8", nota_numero: "4.8", avaliacoes: "96" },
+    exemplo: { nome: "Marcos Tavares Imóveis", iniciais: "MT", categoria: "Corretor de imóveis", cidade: "Campinas, SP", endereco: "Av. Francisco Glicério, 1100, sala 52, Centro, Campinas - SP", foto: "", telefone: "(19) 99870-2216", whatsapp_link: "https://wa.me/5519998702216", tel_link: "tel:+5519998702216", maps_link: "https://maps.google.com/?q=Marcos+Tavares+Im%C3%B3veis+Campinas", nota: "4,8", nota_numero: "4.8", avaliacoes: "96" },
   },
   {
     slug: "garimpo-lava-jato",
     nome: "Lava jato · estética automotiva",
     resumo: "Vibrante e direto: azul profundo com amarelo, carro com brilho animado, bolhas, pacotes de lavagem e botão fixo de agendamento. Para lava jato, estética automotiva e polimento.",
     html: LAVA_JATO,
-    exemplo: { nome: "Jato Brilho Auto Wash", categoria: "Lava jato", cidade: "Campinas, SP", endereco: "Av. John Boyd Dunlop, 3200, Jardim Ipaussurama, Campinas - SP", foto: "", telefone: "(19) 99660-7741", whatsapp_link: "https://wa.me/5519996607741", tel_link: "tel:+5519996607741", maps_link: "https://maps.google.com/?q=Jato+Brilho+Auto+Wash+Campinas", nota: "4,7", nota_numero: "4.7", avaliacoes: "358" },
+    exemplo: { nome: "Jato Brilho Auto Wash", iniciais: "JB", categoria: "Lava jato", cidade: "Campinas, SP", endereco: "Av. John Boyd Dunlop, 3200, Jardim Ipaussurama, Campinas - SP", foto: "", telefone: "(19) 99660-7741", whatsapp_link: "https://wa.me/5519996607741", tel_link: "tel:+5519996607741", maps_link: "https://maps.google.com/?q=Jato+Brilho+Auto+Wash+Campinas", nota: "4,7", nota_numero: "4.7", avaliacoes: "358" },
   },
 ];

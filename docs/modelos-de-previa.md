@@ -23,7 +23,7 @@ ele não depende de nota nem de WhatsApp. As fotos dele são imagens ilustrativa
 
 - Um modelo é um `ModeloPronto`: `slug`, `nome`, `resumo`, `html`, `exemplo`.
 - `slug` com prefixo: `korely-*` (vindos da Korely) ou `garimpo-*` (feitos aqui). Nunca reutilize.
-- `exemplo` traz **todas** as variáveis que o HTML usa, inclusive `whatsapp_link`, `tel_link` e `maps_link` coerentes com o telefone exibido (`/ver-modelo` só completa com valores genéricos o que faltar). A tela "Prévias → Modelos" renderiza com ele.
+- `exemplo` traz **todas** as variáveis que o HTML usa (inclusive `iniciais`, que a arte de reserva e a marca usam: sem ela `/ver-modelo` mostra "BZ"), inclusive `whatsapp_link`, `tel_link` e `maps_link` coerentes com o telefone exibido (`/ver-modelo` só completa com valores genéricos o que faltar). A tela "Prévias → Modelos" renderiza com ele.
 - O nome do modelo é `Nicho · para quem é`, como os existentes.
 - Novo modelo de nicho: adicione um item em `MODELOS_NICHOS` (`src/lib/modelos-nichos.ts`).
   `semente.ts` já semeia a lista inteira, uma vez por slug.
@@ -74,7 +74,7 @@ Não invente depoimentos, preços, certificações nem números. Texto de apoio 
   arte aparece. Teste trocando o host das fotos por um inválido.
 - **Foto real do negócio**: a foto do topo é `{{foto}}` quando existe (alt "Foto de {{nome}}", sem legenda ilustrativa); sem ela entra a do Unsplash
   (`fotoTopo()`). O `exemplo` do modelo define `foto: ""` para a pré-visualização mostrar o Unsplash.
-- **Peso**: hero até ~150 KB no tamanho que o celular pede (900 px) e soma das fotos de uma página abaixo de ~600 KB a 900 px; fotos abaixo da dobra são lazy.
+- **Peso**: hero até ~200 KB no tamanho que o celular pede (900 px; cena escura e cheia de detalhe pesa mais, e baixar `q` abaixo de 60 degrada) e soma das fotos de uma página abaixo de ~600 KB a 900 px; fotos abaixo da dobra são lazy.
 - **Sem rolagem horizontal**: moldura nunca maior que o contêiner; decoração dentro da moldura (`overflow:hidden`).
 
 ## Variáveis e blocos condicionais
