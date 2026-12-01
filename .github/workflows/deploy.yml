@@ -64,9 +64,10 @@ jobs:
           printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/deploy_key"
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
 
-      # O script da VPS publica sempre a main ATUAL, não um commit específico. Para não publicar código
-      # que este run não validou, só segue se a main ainda for exatamente o commit que passou no typecheck.
-      # Se a main já avançou, este deploy é pulado e o run do commit mais novo publica.
+      # Enquanto o script da VPS for o atual, ele publica a main ATUAL, não um commit específico. Esta conferência
+      # REDUZ a janela (não a elimina: a main pode avançar entre ela e o git pull da VPS). A garantia só vem
+      # com o script que aceita o SHA (docs/referencias/deploy-garimpo.proposta.sh). Se a main já avançou,
+      # este deploy é pulado e o run do commit mais novo publica.
       - name: Conferir que a main não avançou
         id: guard
         env:
@@ -88,14 +89,15 @@ jobs:
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
         run: |
-          # A chave só roda o comando fixo da VPS (authorized_keys: flock + /root/deploy-garimpo.sh main);
-          # o argumento "deploy" é ignorado.
+          # A chave só roda o comando fixo da VPS (authorized_keys: /root/deploy-garimpo.sh main). O pedido
+          # "deploy <sha>" chega ao script em SSH_ORIGINAL_COMMAND: o script ATUAL o ignora e publica a ponta
+          # da main; o script PROPOSTO (docs/referencias/deploy-garimpo.proposta.sh) publica exatamente esse SHA.
           set +e
           ssh -i "$HOME/.ssh/deploy_key" \
             -o IdentitiesOnly=yes -o BatchMode=yes \
             -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
             -o ConnectTimeout=20 -o ServerAliveInterval=30 \
-            -p "${DEPLOY_PORT:-22}" "$DEPLOY_USER@$DEPLOY_HOST" deploy
+            -p "${DEPLOY_PORT:-22}" "$DEPLOY_USER@$DEPLOY_HOST" "deploy $GITHUB_SHA"
           codigo=$?
           set -e
           case "$codigo" in
@@ -124,7 +126,7 @@ jobs:
           {
             echo "### Deploy: ${{ job.status }}"
             echo "Commit validado neste run: \`${GITHUB_SHA::7}\`"
-            echo "O script da VPS publica a main atual; este run só publica se a main ainda é esse commit."
+            echo "O script atual da VPS publica a main atual; este run só o chama se a main ainda é esse commit (garantia total só com o script que aceita o SHA)."
             if [ "${{ steps.guard.outputs.pular }}" = "true" ]; then
               echo ""
               echo "**Pulado:** a main avançou. O run do commit mais novo faz o deploy."
