@@ -2,6 +2,7 @@
 # Dispara no push para a main (o que acontece quando uma PR é aprovada e mergeada) ou à mão
 # (Actions > Deploy > Run workflow). Passos: typecheck -> SSH na VPS -> /root/deploy-garimpo.sh main.
 # Esse script (que já existe na VPS) faz o pull, o build das 4 imagens e a troca dos serviços.
+# O script publica a main ATUAL; por isso o workflow só o chama se a main ainda for o commit validado.
 # O workflow NÃO roda docker compose nem o webhook do Easypanel: eles perderiam as variáveis
 # que só o script injeta. Configuração única (chave, secrets, comando forçado): docs/deploy-vps.md.
 name: Deploy
@@ -30,6 +31,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Conferir que é a main
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error title=Só a main é publicada::Este run é de $GITHUB_REF. O script da VPS publica sempre a main; rode o workflow na main."
+            exit 1
+          fi
+
       - name: Conferir secrets
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
@@ -56,21 +64,49 @@ jobs:
           printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/deploy_key"
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
 
+      # O script da VPS publica sempre a main ATUAL, não um commit específico. Para não publicar código
+      # que este run não validou, só segue se a main ainda for exatamente o commit que passou no typecheck.
+      # Se a main já avançou, este deploy é pulado e o run do commit mais novo publica.
+      - name: Conferir que a main não avançou
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          atual="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          if [ "$atual" != "$GITHUB_SHA" ]; then
+            echo "pular=true" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Deploy pulado::A main avançou para ${atual::7} depois de ${GITHUB_SHA::7}. O script de deploy publica a main atual, então este run não publica código que ele não validou; o run do commit mais novo faz o deploy."
+          else
+            echo "pular=false" >> "$GITHUB_OUTPUT"
+            echo "A main ainda é ${GITHUB_SHA::7}, o commit validado."
+          fi
+
       - name: Rodar o deploy na VPS
+        if: ${{ steps.guard.outputs.pular != 'true' }}
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
         run: |
-          # A chave só roda o comando fixo da VPS (authorized_keys: /root/deploy-garimpo.sh main); o argumento "deploy" é ignorado.
+          # A chave só roda o comando fixo da VPS (authorized_keys: flock + /root/deploy-garimpo.sh main);
+          # o argumento "deploy" é ignorado.
+          set +e
           ssh -i "$HOME/.ssh/deploy_key" \
             -o IdentitiesOnly=yes -o BatchMode=yes \
             -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
             -o ConnectTimeout=20 -o ServerAliveInterval=30 \
             -p "${DEPLOY_PORT:-22}" "$DEPLOY_USER@$DEPLOY_HOST" deploy
+          codigo=$?
+          set -e
+          case "$codigo" in
+            0) echo "Script de deploy terminou com sucesso." ;;
+            75) echo "::error title=Deploy já em andamento::A VPS recusou: há outro deploy rodando (lock). Espere terminar e rode de novo."; exit 75 ;;
+            255) echo "::error title=SSH falhou::Não foi possível entrar na VPS (rede, chave, known_hosts ou comando forçado). Nenhum deploy foi feito."; exit 255 ;;
+            *) echo "::error title=Script de deploy falhou::O /root/deploy-garimpo.sh saiu com código $codigo. Veja a saída acima; a produção pode estar parcialmente trocada (confira o Easypanel)."; exit "$codigo" ;;
+          esac
 
       - name: Conferir se o site responde
-        if: ${{ vars.DEPLOY_HEALTHCHECK_URL != '' }}
+        if: ${{ vars.DEPLOY_HEALTHCHECK_URL != '' && steps.guard.outputs.pular != 'true' }}
         env:
           URL: ${{ vars.DEPLOY_HEALTHCHECK_URL }}
         run: |
@@ -87,8 +123,12 @@ jobs:
         run: |
           {
             echo "### Deploy: ${{ job.status }}"
-            echo "Commit: \`${GITHUB_SHA::7}\`"
-            if [ "${{ job.status }}" != "success" ]; then
+            echo "Commit validado neste run: \`${GITHUB_SHA::7}\`"
+            echo "O script da VPS publica a main atual; este run só publica se a main ainda é esse commit."
+            if [ "${{ steps.guard.outputs.pular }}" = "true" ]; then
+              echo ""
+              echo "**Pulado:** a main avançou. O run do commit mais novo faz o deploy."
+            elif [ "${{ job.status }}" != "success" ]; then
               echo ""
               echo "O deploy falhou. Veja o log do passo que ficou vermelho. A produção pode continuar na versão anterior."
               echo "Para reverter: abra uma PR com \`git revert\` do commit e faça o merge (docs/deploy-vps.md)."
