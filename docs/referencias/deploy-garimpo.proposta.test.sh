@@ -40,7 +40,9 @@ case "$1" in
   service)
     case "$2" in
       inspect) echo "RASTRO_TOKEN=rt"; echo "WHATSAPP_TOKEN=wt"; echo "VOZ_TOKEN=vt"; echo "GIT_SHA=$(cat "$S/gitsha" 2>/dev/null)"; exit 0;;
-      ls) for v in $SVCS; do if [ "${SAUDE_NOVA_RUIM:-0}" = 1 ] && nova "$v"; then echo "$v 0/1"; else echo "$v 1/1"; fi; done; exit 0;;
+      ls) for v in $SVCS; do [ "${FALTA_SERVICO:-}" = "$v" ] && continue
+            if [ "${SAUDE_NOVA_RUIM:-0}" = 1 ] && nova "$v"; then echo "$v 0/1"; else echo "$v 1/1"; fi; done
+          [ -n "${EXTRA_SERVICO:-}" ] && echo "$EXTRA_SERVICO 1/1"; exit 0;;
       update)
         img=""; env=""; svc="${*: -1}"; args=("$@")
         for i in "${!args[@]}"; do [ "${args[$i]}" = "--image" ] && img=${args[$((i+1))]}; [[ "${args[$i]}" == GIT_SHA=* ]] && env=${args[$i]#GIT_SHA=}; done
@@ -71,7 +73,7 @@ git clone -q "$T/origin.git" "$T/code"; (cd "$T/code" && git config user.email t
 SVCS=(apps_garimpo apps_garimpo-rastro apps_garimpo-whatsapp apps_garimpo-voz); SUFS=("" -rastro -whatsapp -voz)
 reset() {  # estado "no ar": versão antiga (oldrev) rodando e como :latest; sem :anterior
   (cd "$T/code" && git reset -q --hard "$1" && git clean -qfd); : > "$T/log"; rm -f "$T/st/dest"
-  unset NO_CONTAINER BACKUP_FALHA FALHA_BUILD FALHA_BUILD_SVC FALHA_UPDATE_NOVA FALHA_UPDATE_REVERT SAUDE_NOVA_RUIM SITE_NOVA_RUIM SITE_SEMPRE_RUIM SSH_ORIGINAL_COMMAND
+  unset FALTA_SERVICO EXTRA_SERVICO NO_CONTAINER BACKUP_FALHA FALHA_BUILD FALHA_BUILD_SVC FALHA_UPDATE_NOVA FALHA_UPDATE_REVERT SAUDE_NOVA_RUIM SITE_NOVA_RUIM SITE_SEMPRE_RUIM SSH_ORIGINAL_COMMAND
   rm -f "$T"/st/img_* "$T"/st/lab_* "$T"/st/svc_*; echo "$1" > "$T/st/gitsha"
   for i in 0 1 2 3; do id="sha256:old${SVCS[$i]}"; echo oldrev > "$T/st/lab_$(echo "$id" | tr '/:@' '___')"
     echo "$id" > "$T/st/svc_${SVCS[$i]}"; echo "$id" > "$T/st/img_$(echo "easypanel/apps/garimpo${SUFS[$i]}:latest" | tr '/:@' '___')"; done; }
@@ -147,6 +149,15 @@ chk "exit 1 e rollback verificado" '[ "$(rc)" = 1 ] && grep -q "ROLLBACK COMPLET
 echo "### 12) sem container rodando nem :anterior e o healthcheck falha: não finge rollback"
 reset "$C1"; export SSH_ORIGINAL_COMMAND="deploy $C2" NO_CONTAINER=1 SITE_SEMPRE_RUIM=1; run main
 chk "exit 70 (estado parcial)" '[ "$(rc)" = 70 ]'; chk "diz que não há imagem anterior" 'grep -q "não há imagem anterior" "$T/out"'
+echo "### 12b) serviço esperado FALTA e existe um parecido (apps_garimpo-extra): o healthcheck não pode passar"
+reset "$C1"; export SSH_ORIGINAL_COMMAND="deploy $C2" FALTA_SERVICO=apps_garimpo-voz EXTRA_SERVICO=apps_garimpo-extra; run main
+chk "NÃO conclui o deploy (exit != 0)" '[ "$(rc)" != 0 ] && ! grep -q "Deploy concluído" "$T/out"'
+chk "healthcheck reprovou a troca" 'grep -q "healthcheck falhou depois da troca" "$T/out"'
+echo "### 12c) só havia :anterior (sem container rodando antes): recuperação NÃO é declarada verificada"
+reset "$C1"; for i in 0 1 2 3; do echo "sha256:ant${SVCS[$i]}" > "$T/st/img_$(echo "easypanel/apps/garimpo${SUFS[$i]}:anterior" | tr '/:@' '___')"; echo velha > "$T/st/lab_sha256_ant${SVCS[$i]}"; done
+export SSH_ORIGINAL_COMMAND="deploy $C2" NO_CONTAINER=1 SAUDE_NOVA_RUIM=1; run main
+chk "exit 70" '[ "$(rc)" = 70 ]'; chk "diz 'recuperação sem confirmação' por serviço" '[ $(grep -c "recuperação sem confirmação" "$T/out") = 4 ]'
+chk "NÃO diz 'ROLLBACK COMPLETO e verificado'" '! grep -q "ROLLBACK COMPLETO" "$T/out"'; chk "mesmo assim recolocou o :anterior no ar (recuperação tentada)" '[ "$(svc apps_garimpo)" = sha256:antapps_garimpo ]'
 echo "### 13) backup falha: só avisa e segue"
 reset "$C1"; export SSH_ORIGINAL_COMMAND="deploy $C2" BACKUP_FALHA=1; run main
 chk "exit 0 e aviso" '[ "$(rc)" = 0 ] && grep -q "backup do banco falhou" "$T/out"'

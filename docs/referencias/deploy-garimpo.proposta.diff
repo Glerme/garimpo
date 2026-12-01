@@ -1,6 +1,6 @@
 --- deploy-garimpo.atual.sh	2026-11-30 21:14:48.471008113 -0300
-+++ deploy-garimpo.proposta.sh	2026-11-30 21:21:21.850482551 -0300
-@@ -1,29 +1,199 @@
++++ deploy-garimpo.proposta.sh	2026-11-30 21:25:01.475405297 -0300
+@@ -1,29 +1,205 @@
  #!/usr/bin/env bash
 +# PROPOSTA (não aplicada) para /root/deploy-garimpo.sh. Compare com deploy-garimpo.atual.sh.
  # Atualiza o Garimpo inteiro (sistema, rastro, whatsapp, voz): pull, rebuild e troca dos 4 serviços.
@@ -19,12 +19,13 @@
 +#     quando a versão no ar é de outro commit: reexecutar não perde o rollback.
 +#  5. Trava própria (flock): um deploy por vez, inclusive deploy manual. Recusa clone com alterações.
 +#  6. Backup do banco antes da troca (melhor esforço).
-+#  7. Healthcheck depois da troca; se falhar, rollback para a imagem que ESTAVA rodando, com verificação
-+#     real (imagem em execução, GIT_SHA, réplicas e site). Se o rollback não puder ser confirmado, sai com
-+#     código 70 e lista o que ficou fora do lugar ("ESTADO PARCIAL").
++#  7. Healthcheck depois da troca (exatamente os 4 serviços + o site); se falhar, rollback para a imagem que
++#     ESTAVA rodando, com verificação real (imagem em execução, GIT_SHA, réplicas e site). Se o rollback não
++#     puder ser confirmado (inclusive quando só havia :anterior, sem prova de ser a versão que estava no ar),
++#     sai com código 70 e lista o que ficou fora do lugar ("ESTADO PARCIAL").
 +#  8. Se algo falhar antes da troca, o clone do Easypanel volta ao commit que estava.
 +# Códigos de saída: 0 ok; 1 falhou (nada trocado, ou rollback completo e verificado); 2 pedido inválido;
-+# 70 estado parcial (intervenção manual); 75 já há um deploy em andamento.
++# 70 estado parcial ou recuperação sem confirmação (intervenção manual); 75 já há um deploy em andamento.
  set -euo pipefail
 -CODE=/etc/easypanel/projects/apps/garimpo/code
 +
@@ -75,10 +76,13 @@
 +  cid=$(docker ps -q -f "name=apps_garimpo$1\\." | head -n 1 || true)
 +  if [ -n "$cid" ]; then docker inspect --format '{{.Image}}' "$cid"; fi
 +}
-+# os 4 serviços com todas as réplicas e o site respondendo
++# EXATAMENTE os 4 serviços esperados, cada um com todas as réplicas, e o site respondendo
++# (um serviço a mais com prefixo parecido, como apps_garimpo-extra, não pode mascarar a falta de um deles)
 +saudavel() {
-+  docker service ls --format "{{.Name}} {{.Replicas}}" | grep "^apps_garimpo" \
-+    | awk '{split($2,r,"/"); if (r[1]!=r[2] || r[2]==0) bad=1; n++} END{exit (bad || n<4)}' \
++  docker service ls --format "{{.Name}} {{.Replicas}}" \
++    | awk 'BEGIN{n=split("apps_garimpo apps_garimpo-rastro apps_garimpo-whatsapp apps_garimpo-voz",e," "); for(i=1;i<=n;i++) quer[e[i]]=1}
++           ($1 in quer){vi[$1]=1; split($2,r,"/"); if (r[1]!=r[2] || r[2]==0) bad=1}
++           END{for(k in quer) if(!(k in vi)) bad=1; exit bad}' \
 +  && curl -fsSL -o /dev/null --max-time 10 "$HEALTH_URL"
 +}
 +espera_saude() {
@@ -93,13 +97,13 @@
 +
 +# Volta cada serviço para a imagem que ESTAVA rodando e confere de verdade. Retorna 1 se algo não pôde ser confirmado.
 +reverter_servicos() {
-+  local s k alvo falhas=() usa_anterior
++  local s k alvo falhas=() incertos=() usa_anterior
 +  echo "==> ROLLBACK: voltando os serviços para a imagem que estava rodando"
 +  for s in "${SUF[@]}"; do
 +    k="s$s"; alvo=${RODANDO[$k]:-}; usa_anterior=0
 +    if [ -z "$alvo" ] && docker image inspect "$IMG$s:anterior" >/dev/null 2>&1; then
 +      alvo=$(docker image inspect --format '{{.Id}}' "$IMG$s:anterior"); usa_anterior=1
-+      echo "AVISO: apps_garimpo$s não rodava antes; uso :anterior."
++      incertos+=("apps_garimpo$s: não havia container rodando antes; usei :anterior, e não há prova de que seja a versão que estava no ar")
 +    fi
 +    if [ -z "$alvo" ]; then falhas+=("apps_garimpo$s: não há imagem anterior para voltar"); continue; fi
 +    docker tag "$alvo" "$IMG$s:latest" || { falhas+=("apps_garimpo$s: não consegui restaurar :latest"); continue; }
@@ -118,8 +122,10 @@
 +    falhas+=("apps_garimpo: GIT_SHA não voltou para ${PREV:0:7}")
 +  fi
 +  if [ "${#falhas[@]}" -eq 0 ] && ! espera_saude 6; then falhas+=("serviços ou $HEALTH_URL não ficaram saudáveis depois do rollback"); fi
-+  if [ "${#falhas[@]}" -gt 0 ]; then
-+    erro "o rollback NÃO pôde ser confirmado:"; printf '  - %s\n' "${falhas[@]}" >&2
++  if [ "${#falhas[@]}" -gt 0 ] || [ "${#incertos[@]}" -gt 0 ]; then
++    erro "o rollback NÃO pôde ser confirmado:"
++    [ "${#falhas[@]}" -gt 0 ] && printf '  - falhou: %s\n' "${falhas[@]}" >&2
++    [ "${#incertos[@]}" -gt 0 ] && printf '  - recuperação sem confirmação: %s\n' "${incertos[@]}" >&2
 +    return 1
 +  fi
 +  echo "==> ROLLBACK COMPLETO e verificado (serviços na imagem anterior, GIT_SHA ${PREV:0:7}, site respondendo)."
