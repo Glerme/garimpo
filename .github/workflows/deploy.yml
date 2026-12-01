@@ -103,6 +103,7 @@ jobs:
           case "$codigo" in
             0) echo "Script de deploy terminou com sucesso." ;;
             75) echo "::error title=Deploy já em andamento::A VPS recusou: há outro deploy rodando (lock). Espere terminar e rode de novo."; exit 75 ;;
+            70) echo "::error title=Estado parcial na VPS::O script avisou que o deploy falhou e o rollback NÃO pôde ser confirmado. Intervenção manual: confira os 4 serviços no Easypanel e o clone, usando a lista que o script imprimiu acima."; exit 70 ;;
             255) echo "::error title=SSH falhou::Não foi possível entrar na VPS (rede, chave, known_hosts ou comando forçado). Nenhum deploy foi feito."; exit 255 ;;
             *) echo "::error title=Script de deploy falhou::O /root/deploy-garimpo.sh saiu com código $codigo. Veja a saída acima; a produção pode estar parcialmente trocada (confira o Easypanel)."; exit "$codigo" ;;
           esac
