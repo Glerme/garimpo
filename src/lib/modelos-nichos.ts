@@ -481,13 +481,13 @@ const LAVA_JATO = pagina({
 
 /* ───────────── Pet shop (método cara-propria: luz de dia, papel quente, laranja queimado, costura com friso, grade assimétrica e linha do tempo vertical) ───────────── */
 
-const ARTE_PET = `<svg class="pt-arte" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="500" fill="#1f1b18"/><circle cx="310" cy="110" r="110" fill="#c44d1b" opacity=".28"/><circle cx="80" cy="410" r="130" fill="#e6a23c" opacity=".14"/><path d="M56 380 Q200 310 344 380" fill="none" stroke="#faf5ee" stroke-opacity=".22" stroke-width="2"/><text x="200" y="268" text-anchor="middle" fill="#faf5ee" fill-opacity=".9" font-family="Titulo,sans-serif" font-weight="800" font-size="96">{{iniciais}}</text></svg>`;
+const ARTE_PET = `<svg class="pt-arte" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="500" fill="#16241b"/><circle cx="310" cy="110" r="110" fill="#8f3b04" opacity=".32"/><circle cx="80" cy="410" r="130" fill="#e6a23c" opacity=".14"/><path d="M56 380 Q200 310 344 380" fill="none" stroke="#f3f7f4" stroke-opacity=".22" stroke-width="2"/><text x="200" y="268" text-anchor="middle" fill="#f3f7f4" fill-opacity=".9" font-family="Titulo,sans-serif" font-weight="800" font-size="96">{{iniciais}}</text></svg>`;
 
 const PET_SHOP = pagina({
   schema: "PetStore",
   fontes: `@font-face{font-family:"Titulo";src:url("/modelos/bento/bricolage.woff2") format("woff2");font-weight:200 800;font-display:swap}
 @font-face{font-family:"Sans";src:url("/modelos/bento/inter-tight.woff2") format("woff2");font-weight:100 900;font-display:swap}`,
-  tema: `--fonte-titulo:"Titulo","Sans",system-ui,sans-serif;--fonte-texto:"Sans",system-ui,sans-serif;--fundo:#faf5ee;--fundo2:#f1e8dc;--card:#ffffff;--texto:#1f1b18;--mudo:#574f48;--linha:#e3d7c7;--cor:#c44d1b;--cor-texto:#ffffff;--cor-chip:#9f3b0c;--escura:#1f1b18;--sobre-escura:#faf5ee;--destaque:#f2b84b;--nav:rgba(250,245,238,.92);--sombra:rgba(31,27,24,.14);--raio:16px;--raio-btn:12px`,
+  tema: `--fonte-titulo:"Titulo","Sans",system-ui,sans-serif;--fonte-texto:"Sans",system-ui,sans-serif;--fundo:#f3f7f4;--fundo2:#e6efe8;--card:#ffffff;--texto:#16241b;--mudo:#495d50;--linha:#d1dfd5;--cor:#8f3b04;--cor-texto:#ffffff;--cor-chip:#8f3b04;--escura:#16241b;--sobre-escura:#f3f7f4;--destaque:#f2b84b;--nav:rgba(243,247,244,.92);--sombra:rgba(22,36,27,.14);--raio:16px;--raio-btn:12px`,
   css: `.nv-hero{padding:clamp(24px,4vw,56px) 0 clamp(64px,7vw,96px)}
 .nv-hero h1{font-weight:800;font-size:clamp(40px,6.2vw,78px);line-height:.98;letter-spacing:-.03em;max-width:12ch;color:var(--texto)}
 .nv-hero h1 em{font-style:normal;color:var(--cor)}
@@ -599,7 +599,7 @@ export const MODELOS_NICHOS: ModeloPronto[] = [
   {
     slug: "garimpo-pet-shop",
     nome: "Pet shop · banho, tosa e loja",
-    resumo: "Luz de dia e papel quente com laranja queimado: friso de prova mordendo o topo, bloco principal de banho e lista editorial de serviços, linha do tempo vertical, FAQ e barra fixa de WhatsApp no celular.",
+    resumo: "Luz de dia em sálvia claro e floresta escura com âmbar queimado: friso de prova mordendo o topo, bloco principal de banho e lista editorial de serviços, linha do tempo vertical, FAQ e barra fixa de WhatsApp no celular.",
     html: PET_SHOP,
     exemplo: { nome: "AuMigo Pet Shop", iniciais: "AM", categoria: "Pet shop", cidade: "Campinas, SP", endereco: "Rua Maria Monteiro, 640, Cambuí, Campinas - SP", foto: "", telefone: "(19) 99412-8830", whatsapp_link: "https://wa.me/5519994128830", tel_link: "tel:+5519994128830", maps_link: "https://maps.google.com/?q=AuMigo+Pet+Shop+Campinas", nota: "4,9", nota_numero: "4.9", avaliacoes: "218" },
   },
