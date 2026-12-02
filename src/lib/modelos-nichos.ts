@@ -487,7 +487,7 @@ const PET_SHOP = pagina({
   schema: "PetStore",
   fontes: `@font-face{font-family:"Titulo";src:url("/modelos/bento/bricolage.woff2") format("woff2");font-weight:200 800;font-display:swap}
 @font-face{font-family:"Sans";src:url("/modelos/bento/inter-tight.woff2") format("woff2");font-weight:100 900;font-display:swap}`,
-  tema: `--fonte-titulo:"Titulo","Sans",system-ui,sans-serif;--fonte-texto:"Sans",system-ui,sans-serif;--fundo:#faf5ee;--fundo2:#f1e8dc;--card:#ffffff;--texto:#1f1b18;--mudo:#574f48;--linha:#e3d7c7;--cor:#c44d1b;--cor-texto:#ffffff;--cor-chip:#c44d1b;--escura:#1f1b18;--sobre-escura:#faf5ee;--destaque:#f2b84b;--nav:rgba(250,245,238,.92);--sombra:rgba(31,27,24,.14);--raio:16px;--raio-btn:12px`,
+  tema: `--fonte-titulo:"Titulo","Sans",system-ui,sans-serif;--fonte-texto:"Sans",system-ui,sans-serif;--fundo:#faf5ee;--fundo2:#f1e8dc;--card:#ffffff;--texto:#1f1b18;--mudo:#574f48;--linha:#e3d7c7;--cor:#c44d1b;--cor-texto:#ffffff;--cor-chip:#9f3b0c;--escura:#1f1b18;--sobre-escura:#faf5ee;--destaque:#f2b84b;--nav:rgba(250,245,238,.92);--sombra:rgba(31,27,24,.14);--raio:16px;--raio-btn:12px`,
   css: `.nv-hero{padding:clamp(24px,4vw,56px) 0 clamp(64px,7vw,96px)}
 .nv-hero h1{font-weight:800;font-size:clamp(40px,6.2vw,78px);line-height:.98;letter-spacing:-.03em;max-width:12ch;color:var(--texto)}
 .nv-hero h1 em{font-style:normal;color:var(--cor)}
@@ -514,7 +514,7 @@ const PET_SHOP = pagina({
 .pt-lista{list-style:none;margin:0;padding:0;border-top:1px solid var(--linha)}
 .pt-lista li{display:grid;grid-template-columns:1fr auto;gap:8px 16px;padding:20px 0;border-bottom:1px solid var(--linha);align-items:baseline}
 .pt-lista strong{font:800 20px/1.2 var(--fonte-titulo);color:var(--texto)}
-.pt-lista span{font:700 12px/1 var(--fonte-texto);letter-spacing:.1em;text-transform:uppercase;color:var(--cor)}
+.pt-lista span{font:700 12px/1 var(--fonte-texto);letter-spacing:.1em;text-transform:uppercase;color:var(--cor-chip)}
 .pt-lista p{grid-column:1/-1;color:var(--mudo);font-size:16px;margin:0}
 .pt-galeria{display:grid;gap:20px;margin-top:40px}
 @media(min-width:860px){.pt-galeria{grid-template-columns:7fr 5fr}}
@@ -523,7 +523,7 @@ const PET_SHOP = pagina({
 .pt-tempo{position:relative;list-style:none;margin:0;padding:0 0 0 28px;border-left:2px solid var(--cor);display:grid;gap:28px}
 .pt-tempo li{position:relative}
 .pt-tempo li::before{content:"";position:absolute;left:-35px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--cor);box-shadow:0 0 0 4px var(--fundo2)}
-.pt-tempo b{display:block;font:700 12px/1 var(--fonte-texto);letter-spacing:.12em;text-transform:uppercase;color:var(--cor);margin-bottom:6px}
+.pt-tempo b{display:block;font:700 12px/1 var(--fonte-texto);letter-spacing:.12em;text-transform:uppercase;color:var(--cor-chip);margin-bottom:6px}
 .pt-tempo h3{font:800 22px/1.2 var(--fonte-titulo);margin-bottom:4px;color:var(--texto)}
 .pt-tempo p{color:var(--mudo);font-size:16px}
 @media(hover:hover){.pt-destaque .nv-btn:hover{transform:translateY(-2px);filter:none;box-shadow:0 12px 24px -10px var(--sombra)}}`,
