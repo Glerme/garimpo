@@ -1,5 +1,5 @@
 /**
- * Modelos de prévia por nicho: estúdio de tatuagem, imobiliária/corretor e lava jato.
+ * Modelos de prévia por nicho: estúdio de tatuagem, imobiliária/corretor, lava jato e pet shop.
  * Seguem o padrão dos modelos Korely (clínica, editorial, bento): tema por variáveis CSS,
  * entrada ao rolar (data-r), contador, nav que ganha vidro, faixa em rolagem, hover em
  * cards e botões, FAQ, barra de WhatsApp no celular e prefers-reduced-motion.
@@ -479,6 +479,76 @@ const LAVA_JATO = pagina({
     final("Bora deixar seu carro brilhando?", `Atendimento por ordem de chegada ou com horário marcado${zap(" pelo WhatsApp", " com a equipe")}.`, "Agendar lavagem"),
 });
 
+/* ───────────── Pet shop ───────────── */
+
+const ARTE_PET = `<svg class="pt-arte" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="500" fill="#173d32"/><circle cx="320" cy="96" r="88" fill="#1b6b54" opacity=".6"/><circle cx="72" cy="410" r="110" fill="#c8541c" opacity=".24"/><g class="pt-pata" fill="#f4b740"><ellipse cx="200" cy="284" rx="54" ry="44"/><ellipse cx="136" cy="212" rx="20" ry="26" transform="rotate(-18 136 212)"/><ellipse cx="178" cy="184" rx="19" ry="27" transform="rotate(-6 178 184)"/><ellipse cx="224" cy="184" rx="19" ry="27" transform="rotate(6 224 184)"/><ellipse cx="266" cy="212" rx="20" ry="26" transform="rotate(18 266 212)"/></g><circle cx="200" cy="250" r="146" fill="none" stroke="#fcf8f3" stroke-opacity=".18" stroke-width="2" stroke-dasharray="6 10"/></svg>`;
+
+const PET_SHOP = pagina({
+  schema: "PetStore",
+  fontes: `@font-face{font-family:"Titulo";src:url("/modelos/bento/bricolage.woff2") format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"Sans";src:url("/modelos/bento/inter-tight.woff2") format("woff2");font-weight:100 900;font-display:swap}`,
+  tema: `--fonte-titulo:"Titulo","Sans",system-ui,sans-serif;--fonte-texto:"Sans",system-ui,sans-serif;--fundo:#fcf8f3;--fundo2:#f4ece1;--card:#ffffff;--texto:#231f1b;--mudo:#5e554c;--linha:#e4d9ca;--cor:#1b6b54;--cor-texto:#ffffff;--cor-chip:#c8541c;--escura:#173d32;--sobre-escura:#fcf8f3;--destaque:#f4b740;--nav:rgba(252,248,243,.9);--sombra:rgba(27,107,84,.28);--raio:20px;--raio-btn:14px`,
+  css: `.nv-hero h1{font-weight:800;font-size:clamp(42px,6.8vw,86px);max-width:13ch;color:var(--escura)}
+.nv-hero h1 em{font-style:normal;color:var(--cor-chip)}
+.nv-h2,.nv-card h3,.nv-passo h3{font-weight:800;color:var(--escura)}
+.nv-passo::before,.nv-num b{font-weight:800}
+.nv-final .nv-h2{color:var(--sobre-escura)}
+.pt-selo{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--cor);color:#fff;font:800 15px/1 var(--fonte-titulo);letter-spacing:.03em;flex:none}
+.pt-arte .pt-pata{transform-origin:200px 250px;animation:nv-flutua 6s ease-in-out infinite}
+.pt-badge{z-index:3;position:absolute;left:-14px;bottom:26px;padding:14px 18px;background:#fff;border:1px solid var(--linha);border-radius:var(--raio);box-shadow:0 20px 40px -18px var(--sombra);font-size:14px;line-height:1.3;color:var(--mudo);animation:nv-flutua 5.5s ease-in-out infinite}
+.pt-badge b{display:block;font:800 18px/1.15 var(--fonte-titulo);color:var(--escura);margin-bottom:2px}
+@media(max-width:859px){.pt-badge{left:8px;bottom:-14px;padding:10px 14px;font-size:12px}.pt-badge b{font-size:16px}}
+.pt-pacote{display:flex;flex-direction:column;gap:12px}
+.pt-pacote .nv-foto{margin:-30px -28px 10px;border-radius:0;aspect-ratio:16/10}
+.pt-pacote .sel{font:700 12px/1 var(--fonte-texto);letter-spacing:.14em;text-transform:uppercase;color:var(--cor-chip)}
+.pt-pacote ul{list-style:none;display:grid;gap:10px;margin:6px 0 14px;font-size:16px;color:var(--mudo)}
+.pt-pacote li::before{content:"✓";color:var(--cor);font-weight:800;margin-right:10px}
+.pt-pacote .nv-btn{margin-top:auto;width:100%;min-height:50px;box-shadow:none;background:var(--fundo2);color:var(--escura)}
+.pt-pacote.top{border-color:var(--cor);box-shadow:0 22px 44px -26px var(--sombra)}
+.pt-pacote.top .nv-btn{background:var(--cor);color:var(--cor-texto)}
+@media(hover:hover){.pt-pacote .nv-btn:hover{background:var(--cor);color:var(--cor-texto);box-shadow:none}.pt-extras span:hover{transform:translateY(-3px);background:color-mix(in srgb,var(--cor) 10%,var(--card));border-color:var(--cor)}}
+.pt-extras{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.pt-extras span{padding:11px 18px;border-radius:999px;background:var(--card);border:1px solid var(--linha);font-size:15px;color:var(--escura);transition:transform .25s var(--ease),background .25s,border-color .25s}`,
+  marca: '<span class="pt-selo" aria-hidden="true">{{iniciais}}</span>{{nome}}',
+  links: [["#servicos", "Serviços"], ["#processo", "Como funciona"], ["#duvidas", "Dúvidas"], ["#contato", "Contato"]],
+  cta: "Agendar banho",
+  topo: hero(
+    "{{categoria}} · {{cidade}}",
+    "Cuidado que seu <em>melhor amigo</em> sente.",
+    "Banho, tosa, rações e acessórios com atenção de verdade ao jeito de cada pet. Ambiente calmo, limpo e sem pressa.",
+    "Agendar no WhatsApp",
+    ["#servicos", "Ver serviços"],
+    moldura("topo", fotoTopo("1560807707-8cc77767d783", "Filhote de cachorro branco e marrom de pelagem longa", "(min-width:860px) 460px, 100vw"), ARTE_PET) + '<div class="pt-badge"><b>Cães e gatos</b>Atendimento com calma</div>',
+  ),
+  corpo:
+    faixa(["Banho e tosa", "Tosa na tesoura", "Hidratação", "Rações e petiscos", "Acessórios", "Farmácia pet", "Cães e gatos", "{{cidade}}"]) +
+    secao("servicos", false, "Serviços", "Tudo para o bem-estar do seu pet", `Escolha o cuidado ideal para o porte e a pelagem do seu animal. ${zap("Chame no WhatsApp para consultar horários e valores.", "Consulte horários e valores com a equipe.")}`,
+      `<div class="nv-cards">` +
+      [
+        ["top", "Mais pedido", "Banho completo", ["Água morna e shampoo adequado", "Secagem tranquila e sem susto", "Corte de unhas e limpeza de ouvidos"], "1611173622933-91942d394b04", "Cachorro spitz marrom enrolado em toalha rosa após o banho"],
+        ["", "Na máquina ou tesoura", "Tosa e estética", ["Tosa higiênica e tosa da raça", "Acabamento na tesoura", "Hidratação e desembolo de pelos"], "1719464454959-9cf304ef4774", "Pequeno cão branco recebendo corte na tesoura"],
+        ["", "Loja completa", "Rações e acessórios", ["Rações selecionadas por porte e idade", "Petiscos naturais e brinquedos", "Coleiras, guias e antipulgas"], "1561037404-61cd46aa615b", "Cão de pelagem curta preto e branco olhando para a câmera"],
+      ]
+        .map(([c, sel, t, itens, foto, alt], i) => `<article class="nv-card pt-pacote ${c}" data-r style="--d:${i * 80}ms">${moldura("", img(foto as string, alt as string, "(min-width:860px) 360px, 100vw"), "", false)}<span class="sel">${sel}</span><h3>${t}</h3><ul>${(itens as string[]).map((x) => `<li>${x}</li>`).join("")}</ul>${botaoWa("Consultar no WhatsApp")}</article>`)
+        .join("") +
+      `</div><div class="pt-extras" data-r><span>Banho em gatos</span><span>Tosa bebê</span><span>Desembolo</span><span>Rações especiais</span><span>Antipulgas</span></div>`) +
+    secao("processo", true, "Como funciona", "Sem fila e sem estresse para o pet.", "Do primeiro contato à hora de buscar, você sabe exatamente como seu pet está sendo cuidado.", passos([
+      ["Conte sobre o seu pet", `${zap("Mande no WhatsApp", "Informe à equipe")} a raça, o porte e o serviço que você procura.`],
+      ["Escolha o horário", "Combinamos um horário para atender seu pet com calma, sem espera longa."],
+      ["Banho e cuidado", "Produtos próprios para uso veterinário, toalhas limpas e manejo gentil."],
+      ["Hora de voltar", `${zap("Avisamos no WhatsApp", "Avisamos assim que terminar")} para você buscar seu pet cheiroso e tranquilo.`],
+    ])) +
+    se("nota", secao("prova", false, "Quem confia na gente", "Carinho que aparece nas avaliações.", "Notas e avaliações reais do Google.", numeros)) +
+    secao("duvidas", true, "Dúvidas", "O que os tutores mais perguntam.", zap("Ficou alguma dúvida? Pergunte no WhatsApp.", "Ficou alguma dúvida? Pergunte à equipe."), faq([
+      ["Preciso agendar o banho e tosa?", `Sim, recomendamos agendar${zap(" pelo WhatsApp", " antes")} para garantir o horário e evitar que o pet espere muito.`],
+      ["Vocês atendem gatos também?", "Atendemos cães e gatos, com cuidado especial para reduzir barulho e estresse."],
+      ["Usam produtos para pele sensível?", "Sim. Trabalhamos com linhas neutras e hipoalergênicas; avise se o seu pet tiver alergia."],
+      ["Posso comprar ração ou acessórios sem agendar?", "Sim! A loja funciona durante o horário de atendimento, e você também pode consultar o estoque antes."],
+      ["Como funciona o pagamento?", `Aceitamos as principais formas de pagamento; confirme os detalhes${zap(" pelo WhatsApp", " com a equipe")} antes do atendimento.`],
+    ])) +
+    final("Vamos cuidar do seu pet hoje?", `Tire dúvidas sobre banho, tosa ou produtos disponíveis${zap(" pelo WhatsApp", " com a equipe")}.`, "Agendar no WhatsApp"),
+});
+
 export const MODELOS_NICHOS: ModeloPronto[] = [
   {
     slug: "garimpo-tatuagem",
@@ -500,5 +570,12 @@ export const MODELOS_NICHOS: ModeloPronto[] = [
     resumo: "Vibrante e direto: azul profundo com amarelo, carro com brilho animado, bolhas, pacotes de lavagem e botão fixo de agendamento. Para lava jato, estética automotiva e polimento.",
     html: LAVA_JATO,
     exemplo: { nome: "Jato Brilho Auto Wash", categoria: "Lava jato", cidade: "Campinas, SP", endereco: "Av. John Boyd Dunlop, 3200, Jardim Ipaussurama, Campinas - SP", foto: "", telefone: "(19) 99660-7741", whatsapp_link: "https://wa.me/5519996607741", tel_link: "tel:+5519996607741", maps_link: "https://maps.google.com/?q=Jato+Brilho+Auto+Wash+Campinas", nota: "4,7", nota_numero: "4.7", avaliacoes: "358" },
+  },
+  {
+    slug: "garimpo-pet-shop",
+    nome: "Pet shop · banho, tosa e loja",
+    resumo: "Aconchegante e vivo: creme com verde-pinho e terracota, selo flutuante, cartões de serviços com foto, passo a passo, FAQ e barra fixa de WhatsApp no celular. Para pet shop, banho e tosa.",
+    html: PET_SHOP,
+    exemplo: { nome: "AuMigo Pet Shop", iniciais: "AM", categoria: "Pet shop", cidade: "Campinas, SP", endereco: "Rua Maria Monteiro, 640, Cambuí, Campinas - SP", foto: "", telefone: "(19) 99412-8830", whatsapp_link: "https://wa.me/5519994128830", tel_link: "tel:+5519994128830", maps_link: "https://maps.google.com/?q=AuMigo+Pet+Shop+Campinas", nota: "4,9", nota_numero: "4.9", avaliacoes: "218" },
   },
 ];
