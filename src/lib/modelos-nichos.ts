@@ -479,90 +479,104 @@ const LAVA_JATO = pagina({
     final("Bora deixar seu carro brilhando?", `Atendimento por ordem de chegada ou com horário marcado${zap(" pelo WhatsApp", " com a equipe")}.`, "Agendar lavagem"),
 });
 
-/* ───────────── Pet shop (método cara-propria: luz de dia, papel quente, laranja queimado, costura com friso, grade assimétrica e linha do tempo vertical) ───────────── */
+/* ───────────── Pet shop (baseado nas referências Dribbble: hero centralizado alegre, paleta violeta/pêssego/índigo, bento 2×2 pastel e passos em escada) ───────────── */
 
-const ARTE_PET = `<svg class="pt-arte" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="500" fill="#16241b"/><circle cx="310" cy="110" r="110" fill="#8f3b04" opacity=".32"/><circle cx="80" cy="410" r="130" fill="#e6a23c" opacity=".14"/><path d="M56 380 Q200 310 344 380" fill="none" stroke="#f3f7f4" stroke-opacity=".22" stroke-width="2"/><text x="200" y="268" text-anchor="middle" fill="#f3f7f4" fill-opacity=".9" font-family="Titulo,sans-serif" font-weight="800" font-size="96">{{iniciais}}</text></svg>`;
+const ARTE_PET = `<svg class="pt-arte" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="500" fill="#221956"/><circle cx="315" cy="96" r="110" fill="#5b38b5" opacity=".55"/><circle cx="80" cy="410" r="120" fill="#ffbe5c" opacity=".22"/><circle cx="200" cy="250" r="142" fill="none" stroke="#fcf9f6" stroke-opacity=".2" stroke-width="2" stroke-dasharray="6 10"/><text x="200" y="274" text-anchor="middle" fill="#fcf9f6" fill-opacity=".92" font-family="Titulo,sans-serif" font-weight="800" font-size="96">{{iniciais}}</text></svg>`;
+
+const SETA_NE = '<span class="pt-seta" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>';
 
 const PET_SHOP = pagina({
   schema: "PetStore",
   fontes: `@font-face{font-family:"Titulo";src:url("/modelos/bento/bricolage.woff2") format("woff2");font-weight:200 800;font-display:swap}
 @font-face{font-family:"Sans";src:url("/modelos/bento/inter-tight.woff2") format("woff2");font-weight:100 900;font-display:swap}`,
-  tema: `--fonte-titulo:"Titulo","Sans",system-ui,sans-serif;--fonte-texto:"Sans",system-ui,sans-serif;--fundo:#f3f7f4;--fundo2:#e6efe8;--card:#ffffff;--texto:#16241b;--mudo:#495d50;--linha:#d1dfd5;--cor:#8f3b04;--cor-texto:#ffffff;--cor-chip:#8f3b04;--escura:#16241b;--sobre-escura:#f3f7f4;--destaque:#f2b84b;--nav:rgba(243,247,244,.92);--sombra:rgba(22,36,27,.14);--raio:16px;--raio-btn:12px`,
-  css: `.nv-hero{padding:clamp(24px,4vw,56px) 0 clamp(64px,7vw,96px)}
-.nv-hero h1{font-weight:800;font-size:clamp(40px,6.2vw,78px);line-height:.98;letter-spacing:-.03em;max-width:12ch;color:var(--texto)}
-.nv-hero h1 em{font-style:normal;color:var(--cor)}
+  tema: `--fonte-titulo:"Titulo","Sans",system-ui,sans-serif;--fonte-texto:"Sans",system-ui,sans-serif;--fundo:#fcf9f6;--fundo2:#f4effc;--card:#ffffff;--texto:#1e1838;--mudo:#524b6b;--linha:#e6dff2;--cor:#5b38b5;--cor-texto:#ffffff;--cor-chip:#a13509;--escura:#221956;--sobre-escura:#fcf9f6;--destaque:#ffbe5c;--nav:rgba(252,249,246,.92);--sombra:rgba(34,25,86,.16);--raio:22px;--raio-btn:999px;--p1:#fff3e6;--p2:#f3ecff;--p3:#eaf7f0;--p4:#fff8dc`,
+  css: `.nv-hero{background:linear-gradient(180deg,var(--p1) 0%,var(--fundo) 78%);padding:clamp(28px,5vw,64px) 0 clamp(48px,6vw,84px)}
 .nv-h2{font-weight:800;letter-spacing:-.025em;color:var(--texto)}
-.nv-sec{padding:clamp(48px,6vw,72px) 0}
-.nv-sec.pt-virada{padding:clamp(72px,9vw,120px) 0}
+.nv-h2 em,.pt-hero-topo h1 em{font-style:normal;color:var(--cor-chip)}
 .nv-final .nv-h2{color:var(--sobre-escura)}
-.pt-selo{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--escura);color:var(--sobre-escura);font:800 14px/1 var(--fonte-titulo);letter-spacing:.03em;flex:none}
-.pt-friso-wrap{position:relative;z-index:4;margin:-36px auto 0;padding:0 24px;max-width:1120px}
-.pt-friso{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));background:var(--card);border:1px solid var(--linha);border-radius:var(--raio);box-shadow:0 18px 40px -24px var(--sombra);overflow:hidden}
-.pt-friso-item{padding:22px 26px;display:flex;flex-direction:column;gap:4px;border-bottom:1px solid var(--linha)}
-.pt-friso-item:last-child{border-bottom:0}
-.pt-friso-item b{font:800 clamp(28px,3.6vw,40px)/1 var(--fonte-titulo);font-variant-numeric:tabular-nums;color:var(--texto)}
-.pt-friso-item span{font:700 12px/1.3 var(--fonte-texto);letter-spacing:.08em;text-transform:uppercase;color:var(--mudo)}
-.pt-friso-item small{font-size:14px;color:var(--mudo)}
-@media(min-width:720px){.pt-friso-item{border-bottom:0;border-right:1px solid var(--linha)}.pt-friso-item:last-child{border-right:0}}
-.pt-grade{display:grid;gap:32px;align-items:start}
-@media(min-width:860px){.pt-grade{grid-template-columns:5fr 7fr;gap:48px}}
-.pt-destaque{background:var(--cor);color:var(--cor-texto);padding:32px;border-radius:var(--raio);display:flex;flex-direction:column;gap:16px}
-.pt-destaque .pt-tag{font:700 12px/1 var(--fonte-texto);letter-spacing:.12em;text-transform:uppercase;opacity:.88}
-.pt-destaque h3{font:800 clamp(26px,3vw,34px)/1.08 var(--fonte-titulo);letter-spacing:-.02em}
-.pt-destaque p{font-size:16px;opacity:.94;line-height:1.5}
-.pt-destaque .nv-btn{background:var(--card);color:var(--texto);box-shadow:none;margin-top:8px;width:fit-content}
-.pt-lista{list-style:none;margin:0;padding:0;border-top:1px solid var(--linha)}
-.pt-lista li{display:grid;grid-template-columns:1fr auto;gap:8px 16px;padding:20px 0;border-bottom:1px solid var(--linha);align-items:baseline}
-.pt-lista strong{font:800 20px/1.2 var(--fonte-titulo);color:var(--texto)}
-.pt-lista span{font:700 12px/1 var(--fonte-texto);letter-spacing:.1em;text-transform:uppercase;color:var(--cor-chip)}
-.pt-lista p{grid-column:1/-1;color:var(--mudo);font-size:16px;margin:0}
-.pt-galeria{display:grid;gap:20px;margin-top:40px}
-@media(min-width:860px){.pt-galeria{grid-template-columns:7fr 5fr}}
-.pt-galeria .nv-foto{aspect-ratio:16/10;border-radius:var(--raio)}
-.pt-galeria .pt-leg{padding-top:10px;font-size:14px;color:var(--mudo)}
-.pt-tempo{position:relative;list-style:none;margin:0;padding:0 0 0 28px;border-left:2px solid var(--cor);display:grid;gap:28px}
-.pt-tempo li{position:relative}
-.pt-tempo li::before{content:"";position:absolute;left:-35px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--cor);box-shadow:0 0 0 4px var(--fundo2)}
-.pt-tempo b{display:block;font:700 12px/1 var(--fonte-texto);letter-spacing:.12em;text-transform:uppercase;color:var(--cor-chip);margin-bottom:6px}
-.pt-tempo h3{font:800 22px/1.2 var(--fonte-titulo);margin-bottom:4px;color:var(--texto)}
-.pt-tempo p{color:var(--mudo);font-size:16px}
-@media(hover:hover){.pt-destaque .nv-btn:hover{transform:translateY(-2px);filter:none;box-shadow:0 12px 24px -10px var(--sombra)}}`,
+.pt-selo{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--cor);color:var(--cor-texto);font:800 15px/1 var(--fonte-titulo);letter-spacing:.03em;flex:none}
+.pt-hero-topo{text-align:center;max-width:860px;margin:0 auto clamp(28px,4vw,44px)}
+.pt-hero-topo h1{font-weight:800;font-size:clamp(38px,6.4vw,76px);line-height:1.02;letter-spacing:-.03em;margin:16px auto 0;color:var(--texto)}
+.pt-hero-grade{display:grid;gap:28px;align-items:center}
+@media(min-width:920px){.pt-hero-grade{grid-template-columns:1fr 1.05fr 1fr;gap:32px}}
+.pt-hero-col{display:flex;flex-direction:column;gap:20px}
+.pt-hero-col .nv-acoes{margin-top:4px}
+.pt-tags{display:flex;flex-wrap:wrap;gap:8px}
+.pt-tags span{padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--linha);font:600 13px/1 var(--fonte-texto);color:var(--texto)}
+.pt-foto-hero{width:min(100%,380px);margin:0 auto;aspect-ratio:4/5;border-radius:32px;box-shadow:0 32px 64px -32px var(--sombra)}
+.pt-metrica{padding:24px;border-radius:var(--raio);background:var(--card);border:1px solid var(--linha);box-shadow:0 18px 36px -26px var(--sombra)}
+.pt-metrica b{display:block;font:800 clamp(38px,4.6vw,54px)/1 var(--fonte-titulo);font-variant-numeric:tabular-nums;color:var(--cor);margin-bottom:6px}
+.pt-metrica p{font-size:15px;color:var(--mudo)}
+.pt-destaque-mini{padding:22px 24px;border-radius:var(--raio);background:var(--p2);border:1px solid var(--linha)}
+.pt-destaque-mini strong{display:block;font:800 19px/1.2 var(--fonte-titulo);color:var(--texto);margin-bottom:6px}
+.pt-destaque-mini p{font-size:15px;color:var(--mudo)}
+.pt-centro{text-align:center}
+.pt-centro .nv-apoio{margin:0 auto}
+.pt-bento{display:grid;gap:18px;align-items:stretch}
+@media(min-width:900px){.pt-bento{grid-template-columns:5fr 7fr}}
+.pt-bento-esq{display:flex;flex-direction:column;gap:16px}
+.pt-bento-esq .nv-foto{flex:1;min-height:260px;aspect-ratio:4/3;border-radius:var(--raio)}
+.pt-bento-grade{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.pt-bento-card{position:relative;display:flex;flex-direction:column;gap:10px;padding:24px;border-radius:var(--raio);border:1px solid var(--linha);transition:transform .25s var(--ease),box-shadow .25s var(--ease)}
+.pt-bento-card.c1{background:var(--p1)}
+.pt-bento-card.c2{background:var(--p2)}
+.pt-bento-card.c3{background:var(--p4)}
+.pt-bento-card.c4{background:var(--p3)}
+.pt-bento-card h3{font:800 22px/1.15 var(--fonte-titulo);color:var(--texto);padding-right:42px}
+.pt-bento-card p{font-size:15px;color:var(--mudo);line-height:1.5}
+.pt-bento-card .pt-rotulo{font:700 12px/1 var(--fonte-texto);letter-spacing:.1em;text-transform:uppercase;color:var(--cor-chip)}
+.pt-seta{position:absolute;top:20px;right:20px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--cor);color:var(--cor-texto);transition:transform .25s var(--ease)}
+.pt-escada-grade{display:grid;gap:32px;align-items:center}
+@media(min-width:900px){.pt-escada-grade{grid-template-columns:5fr 7fr;gap:44px}}
+.pt-escada-foto .nv-foto{aspect-ratio:4/3;border-radius:var(--raio);box-shadow:0 24px 48px -28px var(--sombra)}
+.pt-escada{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.pt-escada li{display:grid;grid-template-columns:56px 1fr;gap:16px;align-items:center;padding:18px 22px;border-radius:var(--raio);border:1px solid var(--linha);transition:transform .25s var(--ease)}
+.pt-escada li:nth-child(1){background:var(--p4)}
+.pt-escada li:nth-child(2){background:var(--p1)}
+.pt-escada li:nth-child(3){background:var(--p2)}
+.pt-escada li:nth-child(4){background:var(--p3)}
+@media(min-width:900px){.pt-escada li:nth-child(2){margin-left:24px}.pt-escada li:nth-child(3){margin-left:44px}.pt-escada li:nth-child(4){margin-left:20px}}
+.pt-escada b{font:800 28px/1 var(--fonte-titulo);font-variant-numeric:tabular-nums;color:var(--cor)}
+.pt-escada h3{font:800 19px/1.2 var(--fonte-titulo);color:var(--texto);margin-bottom:4px}
+.pt-escada p{font-size:15px;color:var(--mudo);margin:0}
+@media(hover:hover){.pt-bento-card:hover{transform:translateY(-4px);box-shadow:0 20px 36px -24px var(--sombra)}.pt-bento-card:hover .pt-seta{transform:translate(2px,-2px)}.pt-escada li:hover{transform:translateX(4px)}}`,
   marca: '<span class="pt-selo" aria-hidden="true">{{iniciais}}</span>{{nome}}',
   links: [["#servicos", "Serviços"], ["#processo", "Como funciona"], ["#duvidas", "Dúvidas"], ["#contato", "Contato"]],
   cta: "Agendar banho",
-  topo: hero(
-    "{{categoria}} · {{cidade}}",
-    "Seu pet volta limpo, calmo e <em>cheiroso</em>.",
-    "Banho, tosa e loja de bairro com horário marcado, sem fila e sem gaiola de espera longa.",
-    "Agendar no WhatsApp",
-    ["#servicos", "Ver serviços"],
-    moldura("topo", fotoTopo("1560807707-8cc77767d783", "Filhote de cachorro branco e marrom de pelagem longa", "(min-width:860px) 460px, 100vw"), ARTE_PET),
-  ),
+  topo: `<div class="nv-c">` +
+    `<div class="pt-hero-topo"><span class="nv-chip" data-r><i></i>{{categoria}} · {{cidade}}</span><h1 data-r style="--d:60ms">Carinho, cuidado e alegria <em>para seu melhor amigo.</em></h1></div>` +
+    `<div class="pt-hero-grade">` +
+      `<div class="pt-hero-col" data-r style="--d:100ms"><p class="nv-lead">Banho, tosa e loja de bairro com hora marcada, água morna e atenção de verdade ao jeito de cada pet.</p><div class="pt-tags"><span>Cães e gatos</span><span>Hora marcada</span><span>Pele sensível</span></div><div class="nv-acoes">${botaoWa("Agendar no WhatsApp")}<a class="nv-btn vazio" href="#servicos">Ver serviços</a></div></div>` +
+      `<div class="nv-arte" data-r="zoom" style="--d:140ms">${moldura("topo pt-foto-hero", fotoTopo("1560807707-8cc77767d783", "Filhote de cachorro branco e marrom de pelagem longa", "(min-width:920px) 380px, 100vw"), ARTE_PET)}</div>` +
+      `<div class="pt-hero-col" data-r style="--d:180ms">${se("nota", `<div class="pt-metrica">${ESTRELAS}<b data-conta="{{nota_numero}}">{{nota}}</b><p>${se("avaliacoes", "{{avaliacoes}} avaliações reais no Google")}${nao("avaliacoes", "Nota verificada no Google")}</p></div>`)}<div class="pt-destaque-mini"><strong>Sem gaiola de espera longa</strong><p>Atendemos no horário combinado para o seu pet voltar limpo, calmo e cheiroso.</p></div></div>` +
+    `</div>` +
+  `</div>`,
   corpo:
-    `<div class="pt-friso-wrap" data-r><div class="pt-friso">${se("nota", `<div class="pt-friso-item"><span>Google</span><b data-conta="{{nota_numero}}">{{nota}}</b><small>${se("avaliacoes", "{{avaliacoes}} avaliações reais")}${nao("avaliacoes", "Nota verificada")}</small></div>`)}<div class="pt-friso-item"><span>Atendimento</span><b>Hora marcada</b><small>Cães e gatos sem espera longa</small></div><div class="pt-friso-item"><span>Cuidado</span><b>Pele sensível</b><small>Shampoo neutro e água morna</small></div></div></div>` +
-    secao("servicos", false, "Serviços", "Cada cuidado no tempo do seu pet.", `Escolha o serviço pelo porte e pelagem. ${zap("Chame no WhatsApp para confirmar horário e valor.", "Consulte horários e valores com a equipe.")}`,
-      `<div class="pt-grade">` +
-        `<div class="pt-destaque" data-r><span class="pt-tag">Mais pedido</span><h3>Banho completo com secagem calma</h3><p>Água morna, shampoo adequado ao pelo, limpeza de ouvidos, corte de unhas e toalha limpa por pet.</p>${botaoWa("Consultar no WhatsApp")}</div>` +
-        `<ul class="pt-lista" data-r style="--d:80ms">` +
-          `<li><strong>Tosa na máquina ou tesoura</strong><span>Estética</span><p>Tosa higiênica, tosa da raça, acabamento na tesoura e desembolo sem puxões.</p></li>` +
-          `<li><strong>Banho em gatos</strong><span>Horário calmo</span><p>Atendimento em horário tranquilo, com menos barulho e manejo gentil.</p></li>` +
-          `<li><strong>Hidratação e pele sensível</strong><span>Linha suave</span><p>Produtos hipoalergênicos para pelos ressecados ou pets com alergia.</p></li>` +
-          `<li><strong>Rações, petiscos e farmácia</strong><span>Loja completa</span><p>Rações por porte e idade, antipulgas, coleiras e brinquedos.</p></li>` +
-        `</ul>` +
+    faixa(["Banho e tosa", "Tosa na tesoura", "Banho em gatos", "Hidratação", "Rações e petiscos", "Farmácia pet", "Acessórios", "{{cidade}}"]) +
+    `<section class="nv-sec" id="servicos"><div class="nv-c">` +
+      `<div class="nv-topo-sec pt-centro"><span class="nv-chip" data-r>Serviços</span><h2 class="nv-h2" data-r style="--d:60ms">Cuidados completos para pets <em>felizes e saudáveis.</em></h2><p class="nv-apoio" data-r style="--d:120ms">Escolha o serviço ideal para o porte e a pelagem. ${zap("Chame no WhatsApp para consultar horários e valores.", "Consulte horários e valores com a equipe.")}</p></div>` +
+      `<div class="pt-bento">` +
+        `<div class="pt-bento-esq" data-r>${moldura("", img("1611173622933-91942d394b04", "Cachorro spitz marrom enrolado em toalha rosa após o banho", "(min-width:900px) 460px, 100vw"), "", false)}${botaoWa("Consultar horários no WhatsApp")}</div>` +
+        `<div class="pt-bento-grade">` +
+          `<article class="pt-bento-card c1" data-r style="--d:60ms">${SETA_NE}<span class="pt-rotulo">Mais pedido</span><h3>Banho completo</h3><p>Água morna, shampoo adequado ao pelo, secagem tranquila, corte de unhas e limpeza de ouvidos.</p></article>` +
+          `<article class="pt-bento-card c2" data-r style="--d:110ms">${SETA_NE}<span class="pt-rotulo">Estética</span><h3>Tosa e acabamento</h3><p>Tosa higiênica, tosa da raça, acabamento na tesoura e desembolo cuidadoso sem puxões.</p></article>` +
+          `<article class="pt-bento-card c3" data-r style="--d:160ms">${SETA_NE}<span class="pt-rotulo">Loja pet</span><h3>Rações e nutrição</h3><p>Rações por porte e idade, petiscos naturais, coleiras, brinquedos e farmácia pet.</p></article>` +
+          `<article class="pt-bento-card c4" data-r style="--d:210ms">${SETA_NE}<span class="pt-rotulo">Horário calmo</span><h3>Banho em gatos</h3><p>Atendimento em horário tranquilo, menos barulho e manejo gentil para reduzir o estresse.</p></article>` +
+        `</div>` +
       `</div>` +
-      `<div class="pt-galeria" data-r style="--d:120ms">` +
-        `<div>${moldura("", img("1611173622933-91942d394b04", "Cachorro spitz marrom enrolado em toalha rosa após o banho", "(min-width:860px) 620px, 100vw"), "", false)}<p class="pt-leg">Secagem tranquila e temperatura controlada para não assustar o animal.</p></div>` +
-        `<div>${moldura("", img("1719464454959-9cf304ef4774", "Pequeno cão branco recebendo corte na tesoura", "(min-width:860px) 440px, 100vw"), "", false)}<p class="pt-leg">Acabamento na tesoura e atenção aos detalhes em cada raça.</p></div>` +
-      `</div>`) +
-    `<section class="nv-sec alt pt-virada" id="processo"><div class="nv-c"><div class="pt-grade">` +
-      `<div>${topoSecao("Como funciona", "Do primeiro contato à volta para casa.", "Sem fila na recepção: seu pet entra na hora combinada e você recebe aviso assim que termina.")}${botaoWa("Agendar horário")}</div>` +
-      `<ol class="pt-tempo" data-r style="--d:80ms">` +
-        `<li><b>Passo 01</b><h3>Conte sobre o seu pet</h3><p>${zap("Mande no WhatsApp", "Informe à equipe")} a raça, o porte e o que ele precisa hoje.</p></li>` +
-        `<li><b>Passo 02</b><h3>Horário certo, sem espera</h3><p>Passamos o valor estimado e combinamos um horário para não deixar o pet esperando.</p></li>` +
-        `<li><b>Passo 03</b><h3>Banho e cuidado gentil</h3><p>Água na temperatura certa, produtos de uso veterinário e atenção ao comportamento do animal.</p></li>` +
-        `<li><b>Passo 04</b><h3>Aviso na hora de buscar</h3><p>${zap("Avisamos no WhatsApp", "Avisamos assim que terminar")} para você buscar seu pet limpo e tranquilo.</p></li>` +
-      `</ol>` +
-    `</div></div></section>` +
+    `</div></section>` +
+    `<section class="nv-sec alt" id="processo"><div class="nv-c">` +
+      `<div class="nv-topo-sec"><span class="nv-chip" data-r>Como funciona</span><h2 class="nv-h2" data-r style="--d:60ms">Do primeiro contato à volta <em>para casa.</em></h2><p class="nv-apoio" data-r style="--d:120ms">Quatro passos simples para agendar sem fila e acompanhar o cuidado do seu pet.</p></div>` +
+      `<div class="pt-escada-grade">` +
+        `<div class="pt-escada-foto" data-r>${moldura("", img("1719464454959-9cf304ef4774", "Pequeno cão branco recebendo corte na tesoura", "(min-width:900px) 460px, 100vw"), "", false)}</div>` +
+        `<ol class="pt-escada">` +
+          `<li data-r style="--d:40ms"><b>01</b><div><h3>Conte sobre o seu pet</h3><p>${zap("Mande no WhatsApp", "Informe à equipe")} a raça, o porte e o serviço que você precisa hoje.</p></div></li>` +
+          `<li data-r style="--d:90ms"><b>02</b><div><h3>Horário certo, sem espera</h3><p>Passamos o valor estimado e combinamos o melhor horário para o animal não esperar.</p></div></li>` +
+          `<li data-r style="--d:140ms"><b>03</b><div><h3>Banho e cuidado gentil</h3><p>Produtos de uso veterinário, linhas para pele sensível e toalha limpa por pet.</p></div></li>` +
+          `<li data-r style="--d:190ms"><b>04</b><div><h3>Aviso na hora de buscar</h3><p>${zap("Avisamos no WhatsApp", "Avisamos assim que terminar")} para você buscar seu pet cheiroso e tranquilo.</p></div></li>` +
+        `</ol>` +
+      `</div>` +
+    `</div></section>` +
     secao("duvidas", false, "Dúvidas", "O que os tutores mais perguntam.", zap("Ficou alguma dúvida? Pergunte no WhatsApp.", "Ficou alguma dúvida? Pergunte à equipe."), faq([
       ["Preciso agendar o banho e tosa?", `Sim, recomendamos agendar${zap(" pelo WhatsApp", " antes")} para garantir o horário e evitar que o pet espere muito.`],
       ["Vocês atendem gatos também?", "Atendemos cães e gatos, com cuidado especial para reduzir barulho e estresse."],
@@ -599,7 +613,7 @@ export const MODELOS_NICHOS: ModeloPronto[] = [
   {
     slug: "garimpo-pet-shop",
     nome: "Pet shop · banho, tosa e loja",
-    resumo: "Luz de dia em sálvia claro e floresta escura com âmbar queimado: friso de prova mordendo o topo, bloco principal de banho e lista editorial de serviços, linha do tempo vertical, FAQ e barra fixa de WhatsApp no celular.",
+    resumo: "Alegre e leve: hero centralizado em pêssego e violeta, bento 2×2 em tons pastéis suaves, passos numerados em escada, FAQ animado e barra fixa de WhatsApp no celular.",
     html: PET_SHOP,
     exemplo: { nome: "AuMigo Pet Shop", iniciais: "AM", categoria: "Pet shop", cidade: "Campinas, SP", endereco: "Rua Maria Monteiro, 640, Cambuí, Campinas - SP", foto: "", telefone: "(19) 99412-8830", whatsapp_link: "https://wa.me/5519994128830", tel_link: "tel:+5519994128830", maps_link: "https://maps.google.com/?q=AuMigo+Pet+Shop+Campinas", nota: "4,9", nota_numero: "4.9", avaliacoes: "218" },
   },
