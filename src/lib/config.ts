@@ -1,4 +1,5 @@
 import "server-only";
+import { OFERTA_PADRAO, type Oferta } from "@/lib/oferta";
 
 import { cifrar, decifrar } from "@/lib/cripto";
 import { GRUPOS, provedor, type GrupoId } from "@/lib/catalogo";
@@ -59,7 +60,7 @@ export async function integracao(g: GrupoId, p: string): Promise<Valores | null>
 
 /** Provedor ativo e os valores dele; null quando nada está ligado. */
 export async function ativo(g: GrupoId): Promise<{ id: string; valores: Valores } | null> {
-  const padrao = GRUPOS.find((x) => x.id === g)!.multiplo ? (g === "whatsapp" && process.env.WHATSAPP_TOKEN ? "baileys" : g === "voz" && process.env.VOZ_TOKEN ? "local" : null) : GRUPOS.find((x) => x.id === g)!.provedores[0].id;
+  const padrao = GRUPOS.find((x) => x.id === g)!.multiplo ? (g === "rastro" && process.env.RASTRO_TOKEN ? "rastro" : g === "whatsapp" && process.env.WHATSAPP_TOKEN ? "baileys" : g === "voz" && process.env.VOZ_TOKEN ? "local" : null) : GRUPOS.find((x) => x.id === g)!.provedores[0].id;
   const id = (await lerBruto(`ativo.${g}`)) ?? padrao;
   if (!id) return null;
   const valores = await integracao(g, id);
@@ -166,6 +167,8 @@ export async function salvarConversa(c: Partial<ConfigConversa>) {
 export type ConfigGeral = { nomeSistema: string; appUrl: string; validadePreviaDias: number };
 export const GERAL_PADRAO: ConfigGeral = { nomeSistema: "Garimpo", appUrl: "", validadePreviaDias: 30 };
 export const configGeral = () => lerJson("geral", GERAL_PADRAO);
+export const configOferta = async () => ({ ...OFERTA_PADRAO, ...(await lerJson("oferta", OFERTA_PADRAO)) });
+export const salvarOferta = (o: Oferta) => gravar("oferta", JSON.stringify(o));
 export async function salvarGeral(c: Partial<ConfigGeral>) {
   await gravar("geral", JSON.stringify({ ...(await configGeral()), ...c }));
 }

@@ -152,8 +152,39 @@ model Previa {
   vistaEm   DateTime?
   criadoEm  DateTime @default(now())
   expiraEm  DateTime
+  /// Endereço da prévia no Cloudflare Pages (quando publicada lá).
+  linkPublico String?
+  publicadaEm DateTime?
+  eventos   EventoPrevia[]
 
   @@index([negocioId])
+}
+
+/// O que a pessoa fez na prévia: abriu, clicou (com posição para o mapa de calor), rolou, saiu.
+model EventoPrevia {
+  id        String   @id @default(cuid())
+  previaId  String
+  previa    Previa   @relation(fields: [previaId], references: [id], onDelete: Cascade)
+  /// Uma visita (aba aberta): junta os eventos da mesma pessoa naquela vez.
+  sessao    String
+  /// ABRIU | CLIQUE | ROLAGEM | SAIU
+  tipo      String
+  /// Clique: posição em % da largura e em px do topo da página; largura da tela.
+  x         Float?
+  y         Float?
+  largura   Int?
+  /// Clique: o que foi clicado (texto curto) e se era link/botão (href).
+  alvo      String?
+  href      String?
+  /// Rolagem: até quantos % desceu. Saída: segundos na página.
+  valor     Int?
+  /// celular | tablet | computador · onde estava (painel ou cloudflare)
+  aparelho  String?
+  origem    String?
+  criadoEm  DateTime @default(now())
+
+  @@index([previaId, criadoEm])
+  @@index([sessao])
 }
 
 /// O que nunca pode sair num texto (mensagem, prévia, copy).
@@ -286,4 +317,72 @@ model Gasto {
   @@index([criadoEm])
   @@index([negocioId])
   @@index([chaveId])
+}
+
+/// Cada busca feita no Rastro (painel ou API). Nada se perde: é a memória de
+/// Oportunidades. fontes e erros são listas separadas por vírgula / JSON em texto.
+model Busca {
+  id          String        @id @default(cuid())
+  termo       String
+  cidade      String
+  /// tipo | nome
+  modo        String        @default("tipo")
+  /// rastro,google_places,serper,osm (as que responderam)
+  fontes      String        @default("")
+  /// Fonte que falhou e por quê, em JSON: {"osm":"Overpass respondeu 429"}.
+  erros       String?
+  encontrados Int           @default(0)
+  /// Lugares que ninguém tinha visto antes desta busca.
+  novos       Int           @default(0)
+  parcial     Boolean       @default(false)
+  autor       String?
+  criadaEm    DateTime      @default(now())
+  achados     BuscaAchado[]
+
+  @@index([criadaEm])
+  @@index([cidade])
+}
+
+/// Um lugar que apareceu em qualquer busca, guardado mesmo sem ir para a esteira.
+/// chave junta o mesmo lugar vindo de fontes diferentes (placeId, telefone ou nome+cidade).
+model Achado {
+  id          String        @id @default(cuid())
+  chave       String        @unique
+  placeId     String?
+  nome        String
+  cidade      String?
+  categoria   String?
+  endereco    String?
+  telefone    String?
+  site        String?
+  nota        Float?
+  avaliacoes  Int?
+  linkMaps    String?
+  latitude    Float?
+  longitude   Float?
+  fontes      String        @default("")
+  /// Em quantas buscas ele apareceu.
+  vezes       Int           @default(1)
+  primeiraVez DateTime      @default(now())
+  ultimaVez   DateTime      @default(now())
+  /// Ligado quando vira negócio da esteira.
+  negocioId   String?
+  buscas      BuscaAchado[]
+
+  @@index([placeId])
+  @@index([telefone])
+  @@index([cidade])
+  @@index([negocioId])
+  @@index([ultimaVez])
+}
+
+model BuscaAchado {
+  buscaId  String
+  achadoId String
+  posicao  Int     @default(0)
+  busca    Busca   @relation(fields: [buscaId], references: [id], onDelete: Cascade)
+  achado   Achado  @relation(fields: [achadoId], references: [id], onDelete: Cascade)
+
+  @@id([buscaId, achadoId])
+  @@index([achadoId])
 }
