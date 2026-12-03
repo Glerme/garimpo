@@ -1,16 +1,11 @@
 import "server-only";
 
-import { blake3Hex } from "@/lib/blake3";
-import { enderecoPublico, integracao } from "@/lib/config";
+import { configGeral, integracao } from "@/lib/config";
 import { db } from "@/lib/db";
-import { paginaSimples } from "@/lib/html-seguro";
-import { renderizarPrevia } from "@/lib/previas";
-import { comRastreio, scriptRastreio } from "@/lib/rastreamento";
 
 /**
- * Prévias no Cloudflare Pages (upload direto, o mesmo caminho do `wrangler pages deploy`):
- * cada prévia é um deploy num branch próprio do projeto, então ganha o endereço
- * <slug>.<projeto>.pages.dev e fica no ar mesmo com o Garimpo desligado.
+ * Cada prévia ganha um alias no Cloudflare Pages. O painel serve o HTML para
+ * que o vencimento e a retirada valham inclusive nos endereços de deploy antigos.
  */
 
 const API = "https://api.cloudflare.com/client/v4";
@@ -28,10 +23,10 @@ export async function configPages(): Promise<Cfg | null> {
   return { accountId: String(v.accountId).trim(), apiToken: String(v.apiToken).trim(), projeto, automatico: v.automatico === true };
 }
 
-async function chamar<T>(cfg: Cfg | { apiToken: string }, caminho: string, init: RequestInit = {}, token?: string): Promise<{ status: number; corpo: Resposta<T> }> {
+async function chamar<T>(cfg: Cfg, caminho: string, init: RequestInit = {}): Promise<{ status: number; corpo: Resposta<T> }> {
   const r = await fetch(`${API}${caminho}`, {
     ...init,
-    headers: { authorization: `Bearer ${token ?? cfg.apiToken}`, ...(init.body && typeof init.body === "string" ? { "content-type": "application/json" } : {}), ...(init.headers ?? {}) },
+    headers: { authorization: `Bearer ${cfg.apiToken}`, ...(typeof init.body === "string" ? { "content-type": "application/json" } : {}) },
     signal: AbortSignal.timeout(60_000),
     cache: "no-store",
   });
@@ -51,109 +46,78 @@ async function garantirProjeto(cfg: Cfg) {
   return c.corpo.result;
 }
 
-type Arquivo = { caminho: string; conteudo: string | Buffer; tipo: string };
+/** Mesmo formato multipart de `wrangler pages deploy` para um Worker em modo avançado. */
+async function workerDaPrevia(origem: string, slug: string) {
+  const modulo = "previa.mjs";
+  const codigo = String.raw`
+const origem = ${JSON.stringify(origem)};
+const previa = ${JSON.stringify(`/p/${encodeURIComponent(slug)}?origem=cloudflare`)};
+export default {
+  async fetch(request) {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return new Response(null, { status: 405 });
+    }
+    const { pathname } = new URL(request.url);
+    const pagina = pathname === "/" || pathname === "/index.html";
+    const recurso = /^\/modelos\/(?:[\w-]+\/)*[\w-]+(?:\.[\w-]+)+$/.test(pathname);
+    if (!pagina && !recurso) return new Response(null, { status: 404 });
+    try {
+      return await fetch(origem + (pagina ? previa : pathname), {
+        method: request.method,
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(8000),
+      });
+    } catch {
+      return new Response("Prévia temporariamente indisponível.", {
+        status: 503, headers: { "cache-control": "no-store" },
+      });
+    }
+  },
+};`;
+  const worker = new FormData();
+  worker.append("metadata", JSON.stringify({ main_module: modulo }));
+  worker.append(modulo, new Blob([codigo], { type: "application/javascript+module" }), modulo);
 
-/** Hash que o Pages usa para cada arquivo: BLAKE3(base64 do conteúdo + extensão), 32 hex. */
-function hashDo(a: Arquivo) {
-  const b64 = Buffer.from(a.conteudo).toString("base64");
-  const ext = a.caminho.includes(".") ? a.caminho.slice(a.caminho.lastIndexOf(".") + 1) : "";
-  return { b64, hash: blake3Hex(Buffer.from(b64 + ext)).slice(0, 32) };
-}
-
-/** Sobe os arquivos e cria o deploy no branch. Devolve o endereço fixo do branch. */
-async function publicar(cfg: Cfg, branch: string, arquivos: Arquivo[], mensagem: string, headers?: string): Promise<string> {
-  const projeto = await garantirProjeto(cfg);
-  const tk = await chamar<{ jwt: string }>(cfg, `/accounts/${cfg.accountId}/pages/projects/${cfg.projeto}/upload-token`);
-  if (!tk.corpo.success) throw new CloudflareErro(erroDe(tk.corpo, tk.status));
-  const jwt = tk.corpo.result.jwt;
-  const itens = arquivos.map((a) => ({ a, ...hashDo(a) }));
-  const hashes = itens.map((i) => i.hash);
-
-  const faltam = await chamar<string[]>(cfg, "/pages/assets/check-missing", { method: "POST", body: JSON.stringify({ hashes }) }, jwt);
-  if (!faltam.corpo.success) throw new CloudflareErro(erroDe(faltam.corpo, faltam.status));
-  const subir = itens.filter((i) => faltam.corpo.result.includes(i.hash));
-  if (subir.length) {
-    const up = await chamar<unknown>(
-      cfg,
-      "/pages/assets/upload",
-      { method: "POST", body: JSON.stringify(subir.map((i) => ({ key: i.hash, value: i.b64, metadata: { contentType: i.a.tipo }, base64: true }))) },
-      jwt,
-    );
-    if (!up.corpo.success) throw new CloudflareErro(erroDe(up.corpo, up.status));
-  }
-  await chamar(cfg, "/pages/assets/upsert-hashes", { method: "POST", body: JSON.stringify({ hashes }) }, jwt).catch(() => null);
-
-  const form = new FormData();
-  form.append("manifest", JSON.stringify(Object.fromEntries(itens.map((i) => [`/${i.a.caminho}`, i.hash]))));
-  form.append("branch", branch);
-  form.append("commit_message", mensagem.slice(0, 300));
-  form.append("commit_dirty", "true");
-  // _headers não é arquivo do site: vai como campo do deploy (como o wrangler faz).
-  if (headers) form.append("_headers", new Blob([headers], { type: "text/plain" }), "_headers");
-  const d = await chamar<{ url: string; aliases?: string[] | null }>(cfg, `/accounts/${cfg.accountId}/pages/projects/${cfg.projeto}/deployments`, { method: "POST", body: form });
-  if (!d.corpo.success) throw new CloudflareErro(erroDe(d.corpo, d.status));
-  // O alias do branch não muda entre deploys (o url de cada deploy muda).
-  return d.corpo.result.aliases?.[0] || `https://${branchDoSlug(branch)}.${projeto.subdomain || `${cfg.projeto}.pages.dev`}`;
-}
-
-/** Nome de branch que vira subdomínio: minúsculas, números e hífen, até 28 caracteres. */
-function branchDoSlug(slug: string) {
-  return (
-    slug
-      .toLowerCase()
-      .replace(/[^a-z0-9-]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 28)
-      .replace(/-+$/g, "") || "previa"
-  );
-}
-
-/** Endereço público do painel (https), se houver: sem ele a prévia no Cloudflare não tem para onde avisar. */
-async function basePublica() {
-  const base = await enderecoPublico().catch(() => "");
-  return /^https:\/\//.test(base) && !/localhost|127\.0\.0\.1/.test(base) ? base : "";
-}
-
-/** Contador de visitas e rastreamento (cliques, rolagem, tempo): só com endereço público em https. */
-async function pixelDeVisita(slug: string) {
-  const base = await basePublica();
-  if (!base) return "";
-  return scriptRastreio(`${base}/p/${encodeURIComponent(slug)}/evento`, "cloudflare") + `<img src="${base}/p/${encodeURIComponent(slug)}/visita" alt="" width="1" height="1" style="position:absolute;left:-9999px" referrerpolicy="no-referrer-when-downgrade">`;
+  return new File([await new Response(worker).blob()], "_worker.bundle");
 }
 
 /** Publica (ou republica) uma prévia no Cloudflare Pages e guarda o endereço. */
 export async function publicarPrevia(previaId: string): Promise<{ link: string }> {
   const cfg = await configPages();
   if (!cfg) throw new CloudflareErro("Ligue o Cloudflare Pages em Conexões → Publicação.");
-  const p = await db.previa.findUnique({ where: { id: previaId }, select: { id: true, slug: true, negocio: { select: { nome: true } } } });
+  const p = await db.previa.findUnique({ where: { id: previaId }, select: { slug: true, status: true, expiraEm: true } });
   if (!p) throw new CloudflareErro("Prévia não encontrada.");
-  const html = await renderizarPrevia(p.slug, false);
-  if (html === null || html === "expirada") throw new CloudflareErro("Essa prévia está expirada ou descartada: gere outra para publicar.");
-  const pixel = await pixelDeVisita(p.slug);
-  const final = pixel ? comRastreio(html, pixel) : html;
-  const link = await publicar(
-    cfg,
-    branchDoSlug(p.slug),
-    [{ caminho: "index.html", conteudo: final, tipo: "text/html" }],
-    `Prévia de ${p.negocio.nome}`,
-    "/*\n  X-Robots-Tag: noindex\n  Referrer-Policy: strict-origin-when-cross-origin\n",
-  );
-  await db.previa.update({ where: { id: p.id }, data: { linkPublico: link, publicadaEm: new Date() } });
+  if (p.status === "DESCARTADA" || p.expiraEm <= new Date()) throw new CloudflareErro("Essa prévia está expirada ou descartada: gere outra para publicar.");
+  const base = (await configGeral()).appUrl || process.env.APP_URL || "";
+  const endereco = URL.canParse(base) ? new URL(base) : null;
+  if (endereco?.protocol !== "https:" || !endereco.hostname.includes(".") || /(^127\.|\.localhost$)/.test(endereco.hostname) || endereco.username || endereco.password) {
+    throw new CloudflareErro("Configure o endereço público em HTTPS em Conta e sistema para publicar no Cloudflare.");
+  }
+
+  const projeto = await garantirProjeto(cfg);
+  const branch = `previa-${p.slug}`;
+  const form = new FormData();
+  form.append("manifest", "{}");
+  form.append("branch", branch);
+  form.append("_worker.bundle", await workerDaPrevia(endereco.origin, p.slug));
+  const d = await chamar(cfg, `/accounts/${cfg.accountId}/pages/projects/${cfg.projeto}/deployments`, { method: "POST", body: form });
+  if (!d.corpo.success) throw new CloudflareErro(erroDe(d.corpo, d.status));
+
+  const link = `https://${branch}.${projeto.subdomain || `${cfg.projeto}.pages.dev`}`;
+  const agora = new Date();
+  if (p.expiraEm <= agora) throw new CloudflareErro("A prévia venceu durante a publicação.");
+  const { count } = await db.previa.updateMany({
+    where: { id: previaId, status: { not: "DESCARTADA" } },
+    data: { linkPublico: link, publicadaEm: agora },
+  });
+  if (!count) throw new CloudflareErro("A prévia foi retirada durante a publicação.");
   return { link };
 }
 
-/** Troca a prévia publicada por um aviso de "fora do ar" (expirada ou descartada). */
+/** Retira a prévia de todos os endereços do Cloudflare. */
 export async function tirarPreviaDoAr(previaId: string) {
-  const cfg = await configPages();
-  const p = await db.previa.findUnique({ where: { id: previaId }, select: { id: true, slug: true, linkPublico: true } });
-  if (!cfg || !p?.linkPublico) return;
-  await publicar(cfg, branchDoSlug(p.slug), [{ caminho: "index.html", conteudo: paginaSimples("Prévia fora do ar", "Esta prévia ficou no ar pelo tempo combinado. Peça um link novo."), tipo: "text/html" }], "Prévia retirada");
-  await db.previa.update({ where: { id: p.id }, data: { publicadaEm: null } });
-}
-
-/** Link que vai para o cliente: o do Cloudflare quando houver, senão o do painel. */
-export async function linkParaCliente(p: { slug: string; linkPublico?: string | null }, req?: Request) {
-  return p.linkPublico || `${await enderecoPublico(req)}/p/${p.slug}`;
+  await db.previa.updateMany({ where: { id: previaId }, data: { linkPublico: null, publicadaEm: null } });
 }
 
 /** Teste da conexão: confere o token e o acesso aos projetos, sem publicar nada. */

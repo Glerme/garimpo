@@ -1,6 +1,7 @@
 import "server-only";
 
 import { integracao } from "@/lib/config";
+import { temSiteProprio } from "@/lib/site";
 
 /** Lugar normalizado retornado por qualquer provedor do Rastro. */
 export type Lugar = {
@@ -379,7 +380,9 @@ async function buscarEmTodas(q: { modo: "tipo" | "nome"; termo: string; cidade: 
   // Em volta de um ponto: fica só quem cai dentro do raio (as fontes às vezes trazem gente de fora).
   if (q.perto) {
     const { lat, lng, raioKm } = q.perto;
-    lugares = lugares.filter((l) => l.latitude != null && l.longitude != null && distanciaKm(lat, lng, l.latitude, l.longitude) <= raioKm * 1.05);
+    lugares = lugares
+      .filter((l) => l.latitude != null && l.longitude != null && distanciaKm(lat, lng, l.latitude, l.longitude) <= raioKm * 1.05 && (!q.semSite || !temSiteProprio(l.site)))
+      .slice(0, q.limite);
   }
   return { lugares, fontes, erros, parcial };
 }

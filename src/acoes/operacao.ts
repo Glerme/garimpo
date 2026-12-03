@@ -431,7 +431,7 @@ export async function statusPrevia(id: string, status: string) {
   if (!["RASCUNHO", "ENVIADA", "APROVADA", "DESCARTADA"].includes(status)) return;
   const p = await db.previa.update({ where: { id }, data: { status } });
   // Descartada sai do ar no Cloudflare também.
-  if (status === "DESCARTADA" && p.linkPublico) await tirarPreviaDoAr(id).catch(() => null);
+  if (status === "DESCARTADA" && p.linkPublico) await tirarPreviaDoAr(id);
   revalidatePath(`/negocios/${p.negocioId}`);
   revalidatePath("/previas");
 }

@@ -91,7 +91,8 @@ const env = {
   VOZ_TOKEN: atual.VOZ_TOKEN || token(),
 };
 escreverEnv(".env", env, "# Gerado pelo npm run setup. Não suba este arquivo para o GitHub.\n");
-escreverEnv("servicos/rastro/.env", { RASTRO_PORT: new URL(env.RASTRO_URL).port || "4310", RASTRO_TOKEN: env.RASTRO_TOKEN, RASTRO_LIMITE_HORA: "20", RASTRO_MAX_RESULTADOS: "20", GOOGLE_MAPS_HEADLESS: lerEnv("servicos/rastro/.env").GOOGLE_MAPS_HEADLESS ?? "0" });
+const rastroEnv = lerEnv("servicos/rastro/.env");
+escreverEnv("servicos/rastro/.env", { RASTRO_PORT: new URL(env.RASTRO_URL).port || "4310", RASTRO_TOKEN: env.RASTRO_TOKEN, RASTRO_LIMITE_HORA: "20", RASTRO_MAX_RESULTADOS: rastroEnv.RASTRO_MAX_RESULTADOS ?? "40", GOOGLE_MAPS_HEADLESS: rastroEnv.GOOGLE_MAPS_HEADLESS ?? "0" });
 escreverEnv("servicos/voz/.env", { VOZ_PORT: new URL(env.VOZ_URL).port || "4330", VOZ_TOKEN: env.VOZ_TOKEN });
 escreverEnv("servicos/whatsapp/.env", { WHATSAPP_PORT: new URL(env.WHATSAPP_URL).port || "4320", WHATSAPP_TOKEN: env.WHATSAPP_TOKEN, APP_URL: "http://127.0.0.1:3000" });
 console.log("\n  ✓ .env escrito (e os dos serviços, com os mesmos tokens)");

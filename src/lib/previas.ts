@@ -1,7 +1,7 @@
 import "server-only";
 
 import { aleatorio } from "@/lib/cripto";
-import { configGeral, enderecoPublico } from "@/lib/config";
+import { configGeral } from "@/lib/config";
 import { db } from "@/lib/db";
 import { aplicarTrocas, preencher, valoresDoNegocio, type Troca } from "@/lib/modelos";
 import { avancarEtapa, registrarEvento, type Autor } from "@/lib/negocios";
@@ -48,18 +48,12 @@ export async function gerarPrevia(negocioId: string, modeloId: string, valores: 
   return previa;
 }
 
-export async function linkDaPrevia(slug: string, req?: Request) {
-  // Publicada no Cloudflare Pages: o cliente recebe o link de lá.
-  const p = await db.previa.findUnique({ where: { slug }, select: { linkPublico: true } });
-  return p?.linkPublico || `${await enderecoPublico(req)}/p/${slug}`;
-}
-
 /** HTML final da prévia (null se não existe; "expirada" depois do prazo). */
-export async function renderizarPrevia(slug: string, contarVisita = false): Promise<string | null | "expirada"> {
+export async function renderizarPrevia(slug: string, opcoes: { contarVisita?: boolean; exigirPublicacao?: boolean } = {}) {
   const p = await db.previa.findUnique({ where: { slug }, include: { modelo: true, negocio: true } });
-  if (!p || p.status === "DESCARTADA") return null;
-  if (p.expiraEm < new Date()) return "expirada";
-  if (contarVisita) await db.previa.update({ where: { id: p.id }, data: { visitas: { increment: 1 }, vistaEm: new Date() } }).catch(() => null);
+  if (!p || p.status === "DESCARTADA" || (opcoes.exigirPublicacao && !p.publicadaEm)) return null;
+  if (p.expiraEm <= new Date()) return "expirada";
+  if (opcoes.contarVisita) await db.previa.update({ where: { id: p.id }, data: { visitas: { increment: 1 }, vistaEm: new Date() } }).catch(() => null);
   let extra: Record<string, string> = {};
   try {
     extra = JSON.parse(p.valores);

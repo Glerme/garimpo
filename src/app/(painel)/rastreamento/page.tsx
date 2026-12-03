@@ -42,7 +42,7 @@ export default async function Rastreamento({ searchParams }: { searchParams: Pro
     ? await Promise.all([
         db.eventoPrevia.findMany({ where: { previaId: sel.id, tipo: "CLIQUE" }, orderBy: { criadoEm: "desc" }, take: 3000, select: { x: true, y: true, largura: true, alvo: true, href: true } }),
         db.eventoPrevia.findMany({ where: { previaId: sel.id }, orderBy: { criadoEm: "desc" }, take: 600, select: { sessao: true, tipo: true, valor: true, aparelho: true, origem: true, criadoEm: true, href: true } }),
-        renderizarPrevia(sel.slug, false),
+        renderizarPrevia(sel.slug),
         enderecoPublico(),
       ])
     : [[], [], null, ""];

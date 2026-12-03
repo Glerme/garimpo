@@ -19,7 +19,8 @@ const SESSION_ID = "rastro";
 // Tempo máximo de uma busca. Ao estourar, devolve o que já tinha (parcial: true); 504 só se não achou nada.
 const SEARCH_TIMEOUT_MS = (Number(process.env.RASTRO_TIMEOUT_SEGUNDOS) * 1000) || Number(process.env.RASTRO_TIMEOUT_MS) || 180_000;
 const MAX_PER_HOUR = Number(process.env.RASTRO_LIMITE_HORA) || 20;
-const MAX_RESULTS = Math.min(20, Number(process.env.RASTRO_MAX_RESULTADOS) || 20);
+const MAX_RADIUS_RESULTS = 40;
+const MAX_RESULTS = z.coerce.number().int().min(1).max(MAX_RADIUS_RESULTS).catch(MAX_RADIUS_RESULTS).parse(process.env.RASTRO_MAX_RESULTADOS);
 const MAX_BODY_BYTES = 10_000;
 
 type Lugar = { placeId: string | null; nome: string; endereco: string | null; nota: number | null; totalAvaliacoes: number | null; site: string | null; telefone: string | null; linkMaps: string | null; categoria: string | null; latitude: number | null; longitude: number | null };
@@ -29,10 +30,13 @@ const vizinhosSchema = z.object({
   tipo: z.string().trim().min(2).max(100),
   cidade: z.string().trim().min(2).max(150),
   excluir: z.union([z.string().trim().max(500), z.array(z.string().trim().max(500)).max(20)]).optional(),
-  limite: z.number().int().min(1).max(MAX_RESULTS).default(5),
+  limite: z.number().int().min(1).max(MAX_RADIUS_RESULTS).default(5),
   semSite: z.boolean().default(false),
   /** Em volta de um ponto: abre o Maps centrado nele, no zoom que cobre o raio. */
   perto: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180), raioKm: z.number().min(1).max(100) }).optional(),
+}).refine(({ perto, limite }) => !!perto || limite <= 20, {
+  path: ["limite"],
+  message: "O limite sem raio é 20.",
 });
 
 class HttpError extends Error {
@@ -140,10 +144,11 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   if (req.method === "POST" && url.pathname === "/vizinhos") {
     const { tipo, cidade, excluir, limite, semSite, perto } = parse(vizinhosSchema, await readJson(req));
     const excluded = new Set((Array.isArray(excluir) ? excluir : excluir ? [excluir] : []).filter(Boolean));
+    const target = Math.min(limite, MAX_RESULTS);
     takeRateSlot();
     // Os excluídos (placeId ou link do Maps) são pulados na lista; o filtro abaixo é a rede de segurança.
-    const { leads, parcial } = await enqueue((isCancelled, found) => runSearch({ termo: tipo, cidade, target: limite, isCancelled, found, exclude: excluded, semSite, perto }));
-    const lugares = leads.map(toLugar).filter(l => !(l.placeId && excluded.has(l.placeId)) && !(l.linkMaps && excluded.has(l.linkMaps))).slice(0, limite);
+    const { leads, parcial } = await enqueue((isCancelled, found) => runSearch({ termo: tipo, cidade, target, isCancelled, found, exclude: excluded, semSite, perto }));
+    const lugares = leads.map(toLugar).filter(l => !(l.placeId && excluded.has(l.placeId)) && !(l.linkMaps && excluded.has(l.linkMaps))).slice(0, target);
     return send(res, 200, { lugares, parcial });
   }
 

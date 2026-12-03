@@ -63,7 +63,7 @@ Abra **http://localhost:3000**. A primeira tela cria a sua conta (nome, e-mail, 
   - **Rastro mais rápido:** lê a lista do Maps direto do JSON, sem abrir lugar por lugar. Ao estourar o tempo, devolve o que já achou em vez de perder tudo.
   - **"Só sem site" de verdade:** Instagram, Facebook, Linktree e WhatsApp não contam como site, e o link aparece clicável no cartão.
   - **Todas as fontes juntas:** Rastro, Google Places, Serper e OpenStreetMap buscam ao mesmo tempo, com o ícone de cada uma, e o repetido vira um lugar só.
-  - **Prévias no Cloudflare Pages:** cada prévia vira um site próprio (`negocio.seu-projeto.pages.dev`), no ar mesmo com o seu computador desligado. O passo a passo do token está em Conexões → Publicação.
+  - **Prévias no Cloudflare Pages:** cada prévia ganha um endereço próprio (`previa-negocio-id.seu-projeto.pages.dev`) e respeita a validade do painel. O passo a passo do token está em Conexões → Publicação.
   - **Rastreamento:** quem abriu cada prévia, onde clicou (mapa de calor em cima da prévia de verdade), até onde rolou e quem foi pro WhatsApp.
   - **Vende qualquer coisa:** em Conta e sistema → "O que você vende" (site, marketing, social media, sistema, produto, serviço). A chance no mapa e a IA se ajustam.
   - **Visual novo:** Visão geral redesenhada, topo com o nome da tela e a pílula claro/escuro, troca de tema sem piscar (inclusive no mapa) e a página **Obrigado e novidades** com as estrelas contando ao vivo.
@@ -96,11 +96,10 @@ Sistema de prospecção completo, aberto e grátis. Você baixa, sobe onde quise
 
 1. **Conexões → Publicação → Cloudflare Pages.** O botão **Criar o token no Cloudflare** abre a tela do Cloudflare já com a permissão certa: **Account → Cloudflare Pages → Edit**.
 2. Cole o **API token** e o **Account ID** e clique em **Testar**. O projeto (`garimpo-previas`, ou o nome que você escolher) é criado na primeira publicação.
-3. Em cada prévia, **Publicar no Cloudflare**. Ou ligue **publicar sozinho cada prévia nova**.
+3. Configure o **endereço público** do Garimpo em HTTPS em **Conta e sistema**.
+4. Em cada prévia, **Publicar no Cloudflare**. Ou ligue **publicar sozinho cada prévia nova**.
 
-O link que vai para o cliente passa a ser o do Cloudflare, e descartar a prévia tira ela do ar lá também. O primeiro acesso a um endereço novo pode levar 1 ou 2 minutos (o Cloudflare emite o certificado).
-
-> Para o **Rastreamento** e o contador de visitas funcionarem nas prévias do Cloudflare, o painel precisa de um endereço público em `https` (Conta e sistema → endereço público). As prévias servidas pelo próprio painel (`/p/...`) já rastreiam sem nada a mais.
+O link que vai para o cliente passa a ser o do Cloudflare. A cada visita, o Cloudflare carrega a página do Garimpo e segue o vencimento ou a retirada da publicação. O primeiro acesso a um endereço novo pode levar 1 ou 2 minutos enquanto o Cloudflare emite o certificado.
 
 ## Banco de dados
 

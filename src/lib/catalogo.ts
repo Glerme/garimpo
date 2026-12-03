@@ -393,7 +393,7 @@ export const GRUPOS: Grupo[] = [
       {
         id: "cloudflare_pages",
         nome: "Cloudflare Pages",
-        resumo: "Cada prévia vira um site próprio em seu-projeto.pages.dev, grátis, rápido e no ar mesmo com o seu computador desligado.",
+        resumo: "Cada prévia ganha um endereço próprio em seu-projeto.pages.dev. Requer um endereço público em HTTPS para o Garimpo.",
         ondePegar: { texto: "Cloudflare → criar token com Cloudflare Pages: Edit (abre já preenchido)", link: "https://dash.cloudflare.com/?to=/:account/api-tokens&permissionGroupKeys=%5B%7B%22key%22%3A%22page%22%2C%22type%22%3A%22edit%22%7D%5D&name=Garimpo%20-%20pr%C3%A9vias" },
         campos: [
           { id: "accountId", rotulo: "Account ID", exemplo: "0123456789abcdef0123456789abcdef", dica: "Na página inicial do Cloudflare, menu ⋯ da conta → Copy account ID (ou na lateral de Workers & Pages)." },
