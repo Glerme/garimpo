@@ -11,13 +11,13 @@ import { PrismaClient } from "@/generated/prisma/client";
  */
 function criar() {
   const url = process.env.DATABASE_URL?.trim() || "file:./dados/garimpo.db";
-  if (url.startsWith("file:")) {
-    return new PrismaClient({ adapter: new PrismaBetterSqlite3({ url }) });
-  }
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
+  const adapter = url.startsWith("file:")
+    ? new PrismaBetterSqlite3({ url })
+    : new PrismaPg({ connectionString: url });
+  return new PrismaClient({ adapter, omit: { previa: { versaoPublicacao: true } } });
 }
 
-const global = globalThis as unknown as { __db?: PrismaClient };
+const global = globalThis as unknown as { __db?: ReturnType<typeof criar> };
 export const db = global.__db ?? criar();
 if (process.env.NODE_ENV !== "production") global.__db = db;
 
