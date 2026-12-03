@@ -1,5 +1,7 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
+
 import { configGeral, integracao } from "@/lib/config";
 import { db } from "@/lib/db";
 
@@ -86,7 +88,7 @@ export default {
 export async function publicarPrevia(previaId: string): Promise<{ link: string }> {
   const cfg = await configPages();
   if (!cfg) throw new CloudflareErro("Ligue o Cloudflare Pages em Conexões → Publicação.");
-  const p = await db.previa.findUnique({ where: { id: previaId }, select: { slug: true, status: true, expiraEm: true } });
+  const p = await db.previa.findUnique({ where: { id: previaId }, select: { slug: true, status: true, expiraEm: true, versaoPublicacao: true } });
   if (!p) throw new CloudflareErro("Prévia não encontrada.");
   if (p.status === "DESCARTADA" || p.expiraEm <= new Date()) throw new CloudflareErro("Essa prévia está expirada ou descartada: gere outra para publicar.");
   const base = (await configGeral()).appUrl || process.env.APP_URL || "";
@@ -94,6 +96,13 @@ export async function publicarPrevia(previaId: string): Promise<{ link: string }
   if (endereco?.protocol !== "https:" || !endereco.hostname.includes(".") || /(^127\.|\.localhost$)/.test(endereco.hostname) || endereco.username || endereco.password) {
     throw new CloudflareErro("Configure o endereço público em HTTPS em Conta e sistema para publicar no Cloudflare.");
   }
+
+  const versaoPublicacao = randomUUID();
+  const reserva = await db.previa.updateMany({
+    where: { id: previaId, versaoPublicacao: p.versaoPublicacao, status: { not: "DESCARTADA" } },
+    data: { versaoPublicacao },
+  });
+  if (!reserva.count) throw new CloudflareErro("Outra operação substituiu esta publicação.");
 
   const projeto = await garantirProjeto(cfg);
   const branch = `previa-${p.slug}`;
@@ -108,16 +117,15 @@ export async function publicarPrevia(previaId: string): Promise<{ link: string }
   const agora = new Date();
   if (p.expiraEm <= agora) throw new CloudflareErro("A prévia venceu durante a publicação.");
   const { count } = await db.previa.updateMany({
-    where: { id: previaId, status: { not: "DESCARTADA" } },
+    where: { id: previaId, versaoPublicacao, status: { not: "DESCARTADA" } },
     data: { linkPublico: link, publicadaEm: agora },
   });
-  if (!count) throw new CloudflareErro("A prévia foi retirada durante a publicação.");
+  if (!count) throw new CloudflareErro("Outra operação substituiu esta publicação.");
   return { link };
 }
 
-/** Retira a prévia de todos os endereços do Cloudflare. */
-export async function tirarPreviaDoAr(previaId: string) {
-  await db.previa.updateMany({ where: { id: previaId }, data: { linkPublico: null, publicadaEm: null } });
+export function dadosDaRetirada() {
+  return { linkPublico: null, publicadaEm: null, versaoPublicacao: randomUUID() };
 }
 
 /** Teste da conexão: confere o token e o acesso aos projetos, sem publicar nada. */

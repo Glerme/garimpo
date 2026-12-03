@@ -155,6 +155,8 @@ model Previa {
   /// Endereço da prévia no Cloudflare Pages (quando publicada lá).
   linkPublico String?
   publicadaEm DateTime?
+  /// Intenção mais recente de publicar ou retirar a prévia.
+  versaoPublicacao String?
   eventos   EventoPrevia[]
 
   @@index([negocioId])

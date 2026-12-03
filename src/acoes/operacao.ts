@@ -18,7 +18,7 @@ import { temSiteProprio } from "@/lib/site";
 import { exigirUsuario } from "@/lib/sessao";
 import { normalizarNumero } from "@/lib/telefone";
 import { whatsapp } from "@/lib/whatsapp";
-import { publicarPrevia, tirarPreviaDoAr } from "@/lib/cloudflare-pages";
+import { dadosDaRetirada, publicarPrevia } from "@/lib/cloudflare-pages";
 
 const eu = async () => {
   const u = await exigirUsuario();
@@ -429,9 +429,10 @@ export async function criarPrevia(negocioId: string, _: Resultado, f: FormData):
 export async function statusPrevia(id: string, status: string) {
   await exigirUsuario();
   if (!["RASCUNHO", "ENVIADA", "APROVADA", "DESCARTADA"].includes(status)) return;
-  const p = await db.previa.update({ where: { id }, data: { status } });
-  // Descartada sai do ar no Cloudflare também.
-  if (status === "DESCARTADA" && p.linkPublico) await tirarPreviaDoAr(id);
+  const p = await db.previa.update({
+    where: { id },
+    data: { status, ...(status === "DESCARTADA" ? dadosDaRetirada() : {}) },
+  });
   revalidatePath(`/negocios/${p.negocioId}`);
   revalidatePath("/previas");
 }
