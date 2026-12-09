@@ -8,6 +8,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## Contexto do projeto
+
+Linear: time Engineer, projeto "garimpo"
+
 ## Modelos de prévia
 
 Todo modelo novo (nicho de negócio) segue `docs/modelos-de-previa.md`: tema por variáveis CSS, entrada ao rolar, contador, nav com vidro, faixa em rolagem, hover, arte do nicho, FAQ, barra de WhatsApp no celular e blocos `{{#var}}` para dado ausente. Referências: Clínica, Editorial e Bento (`src/lib/modelos-prontos.ts`) e a base em `src/lib/modelos-nichos.ts`.
