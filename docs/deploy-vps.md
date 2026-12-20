@@ -100,7 +100,9 @@ O GitHub Actions apenas chama esse script por SSH. Fluxo: **PR → CI → aprova
 1. Abra uma **PR para a `main`**. O workflow `CI` (`.github/workflows/ci.yml`) roda o `npm run typecheck`.
 2. Alguém revisa e **aprova** a PR.
 3. No **merge**, o GitHub recebe o push na `main` e o workflow `Deploy` (`.github/workflows/deploy.yml`) roda: o typecheck (job separado) e, se passar, entra na VPS por SSH com uma **chave dedicada** que só consegue rodar `/root/deploy-garimpo.sh main`.
-4. Um workflow de deploy por vez (`concurrency`, sem cancelar o que está rodando). Sem algum secret, o workflow falha logo e lista quais faltam. Se o script falhar, o job fica vermelho com a saída dele.
+4. **Quanto se garante que só vai o commit validado.** O workflow chama o script com o pedido `deploy <sha>`. O script **atual** ignora o SHA e publica a ponta da `main` (`git pull --ff-only origin main`). Por isso, antes do SSH, o workflow confere se a `main` ainda é exatamente o commit que passou no typecheck e, se já avançou, **pula** o deploy desse run (o run do commit mais novo publica). Isso **reduz a janela, mas não a elimina**: a `main` pode avançar entre a conferência e o `git pull` da VPS. A garantia só existe com o script da proposta (`docs/referencias/deploy-garimpo.proposta.sh`), que publica **exatamente** o SHA pedido e recusa qualquer outro. Enquanto ele não estiver instalado, proteger a `main` (PR com o check `Typecheck` obrigatório) é o que mantém o código não validado fora da `main`.
+5. **Um deploy por vez.** No GitHub, `concurrency` (sem cancelar o que está rodando). Na VPS isso **só vale depois de trocar a linha do `authorized_keys`** pela versão com `flock` (passo da configuração, **obrigatório**; sem ele a chave roda o script sem trava). O script da proposta tem a sua própria trava e cobre também o deploy manual.
+6. **Falhas claras.** Sem algum secret, o workflow falha logo e lista quais faltam. SSH que não conecta, lock ocupado e script que sai com erro têm cada um a sua mensagem, e o job fica vermelho com a saída do script.
 
 Também dá para disparar à mão: **Actions → Deploy → Run workflow** (publica a `main` atual).
 
@@ -126,13 +128,13 @@ Faça uma vez; depois cada merge publica sozinho.
    ssh-keygen -t ed25519 -N "" -C garimpo-deploy-github -f ./garimpo-deploy
    ```
 
-2. **Autorize a chave pública na VPS**, restrita ao script. No `/root/.ssh/authorized_keys`, acrescente **uma linha** (cole o conteúdo de `garimpo-deploy.pub` no lugar de `ssh-ed25519 AAAA...`):
+2. **Autorize a chave pública na VPS** (a linha com `flock` é **obrigatória**: sem ela não há trava contra dois deploys ao mesmo tempo; se a chave já estava autorizada com o comando simples, troque a linha), restrita ao script. No `/root/.ssh/authorized_keys`, acrescente **uma linha** (cole o conteúdo de `garimpo-deploy.pub` no lugar de `ssh-ed25519 AAAA...`):
 
    ```
-   command="/root/deploy-garimpo.sh main",restrict ssh-ed25519 AAAA... garimpo-deploy-github
+   command="/usr/bin/flock -n -E 75 /run/lock/garimpo-deploy.lock /root/deploy-garimpo.sh main",restrict ssh-ed25519 AAAA... garimpo-deploy-github
    ```
 
-   Com `command=` e `restrict`, essa chave não abre shell, não encaminha portas e só consegue rodar o script com a branch `main`. Se preferir um wrapper fino (`/usr/local/bin/garimpo-deploy`, com `exec /root/deploy-garimpo.sh main`), use `command="/usr/local/bin/garimpo-deploy"`. O login do `root` por chave precisa estar liberado no `sshd` (`PermitRootLogin prohibit-password` ou `forced-commands-only`).
+   Com `command=` e `restrict`, essa chave não abre shell, não encaminha portas e só consegue rodar o script com a branch `main`. O `flock` (confira o caminho com `command -v flock`) faz o segundo deploy simultâneo sair com código 75 em vez de rodar em paralelo. Para um deploy manual na VPS usar o **mesmo lock**: `flock -n -E 75 /run/lock/garimpo-deploy.lock /root/deploy-garimpo.sh main`. O login do `root` por chave precisa estar liberado no `sshd` (`PermitRootLogin prohibit-password` ou `forced-commands-only`).
 
 3. **Pegue a impressão digital do servidor** (evita ataque de intermediário) e confira com a da VPS:
 
@@ -158,16 +160,28 @@ Faça uma vez; depois cada merge publica sozinho.
 
 6. **Teste**: Actions → Deploy → Run workflow e acompanhe o log e o Easypanel. Sem algum secret, o workflow falha logo e lista quais faltam.
 
-> **Proteja a `main`** (sugestão; não é feito pelo workflow): em Settings → Branches, exija PR com ao menos uma aprovação e o check `Typecheck`, e bloqueie push direto. O script constrói e publica o código da `main` como `root`; quem consegue mudar a `main` controla o que roda em produção.
+> **Proteja a `main`** (recomendado; não é feito pelo workflow): em Settings → Branches, exija PR com ao menos uma aprovação e o check `Typecheck`, e bloqueie push direto. É isso que garante que todo commit da `main` já passou no typecheck **antes** do merge. O script constrói e publica o código da `main` como `root`; quem consegue mudar a `main` controla o que roda em produção.
 
-### Propostas para o `/root/deploy-garimpo.sh` (não aplicadas)
+### Proposta de patch para o `/root/deploy-garimpo.sh` (não aplicada)
 
-Este repositório não altera o script na VPS. Pontos que valem avaliar:
+Este repositório **não altera** o script na VPS. A proposta está em `docs/referencias/deploy-garimpo.proposta.sh` (completa), ao lado da cópia do atual (`deploy-garimpo.atual.sh`) e do diff (`deploy-garimpo.proposta.diff`). Ela vem da leitura do script real (feita pelo PO, sem editar) e dos achados do QA:
 
-- **Backup do banco antes do deploy.** Hoje ele não faz. Algo como `docker exec $(docker ps -q -f name=apps_garimpo.) npm run backup` antes da troca dos serviços, tolerando falha com aviso.
-- **Healthcheck depois da troca.** Esperar o serviço `apps_garimpo` ficar saudável (ou um `curl` ao domínio) e **falhar o script** se não ficar, para o workflow ficar vermelho. Hoje o job só vê o código de saída do script.
-- **Trava contra deploy simultâneo** (`flock`), para um deploy manual na VPS não colidir com o do GitHub.
-- **Rollback automático** para `:anterior` se o healthcheck falhar.
+- **SHA fixo.** O atual faz `git pull --ff-only origin "$BR"` e publica a ponta da `main`. A proposta aceita `[branch] [sha]` e, via SSH, o pedido `deploy <sha de 40 hex>` (só `deploy` ou `deploy <sha>` são aceitos; qualquer outro comando é recusado). Faz `git fetch`, exige que o SHA esteja em `origin/<branch>` e faz `git merge --ff-only <sha>`; se o clone ficar em outro commit, aborta.
+- **Build a partir do commit, não do clone.** O Dockerfile faz `COPY . .`; construir do clone deixaria entrar arquivos não rastreados ou alterados. A proposta extrai o commit com `git archive` para uma pasta temporária e constrói dali (o `.dockerignore` do commit vale).
+- **`:latest` não é "o que está no ar".** Cada imagem nasce com a tag do commit; `:latest` só passa a apontar para ela no momento da troca. Um build que falha (inclusive só um dos quatro) não toca em `:latest` nem em `:anterior`.
+- **`:anterior` vem da imagem que está rodando**, lida do container (não de `:latest`), e só é regravada quando a versão no ar é de outro commit (a imagem guarda o commit no label `org.opencontainers.image.revision`). Reexecutar o mesmo commit não perde o rollback.
+- **Trava própria** (`flock` em `/run/lock/garimpo-deploy-script.lock`), inclusive para deploy manual; independe do `flock` do `authorized_keys`.
+- **Recusa clone com alterações locais** em arquivos rastreados.
+- **Backup do banco antes da troca** (`npm run backup` no container do sistema; melhor esforço, só avisa se falhar ou não se aplicar, como no Postgres).
+- **Healthcheck depois da troca**: **exatamente** os 4 serviços esperados (`apps_garimpo`, `-rastro`, `-whatsapp`, `-voz`), cada um com todas as réplicas (um serviço parecido, como `apps_garimpo-extra`, não mascara a falta de um deles), e `GARIMPO_HEALTH_URL` (padrão `https://garimpo.glerme.com/entrar`) respondendo, com tentativas.
+- **Rollback automático e verificado.** Se o healthcheck (ou a troca) falhar, cada serviço volta para a imagem que **estava rodando** antes (capturada do container). Depois o script **confere de verdade**: a imagem em execução de cada serviço, o `GIT_SHA`, as réplicas e o site, e só então diz "ROLLBACK COMPLETO e verificado" (saída 1). Se algo não puder ser confirmado (serviço sem imagem anterior, falha no rollback, clone que não voltou), ou se o serviço **não tinha container rodando antes** e só restava a `:anterior` (a recuperação é tentada, mas **não há prova** de que seja a versão que estava no ar: é relatada como "recuperação sem confirmação"), imprime a lista, diz **"ESTADO PARCIAL"** e sai com **70** (o job do GitHub mostra "Estado parcial na VPS"). O clone do Easypanel volta ao commit anterior.
+- **Desfaz o pull** se algo falhar antes da troca (por exemplo, um build que quebra).
+
+Códigos de saída: `0` ok; `1` falhou (nada trocado, ou rollback completo e verificado); `2` pedido inválido; `70` estado parcial ou recuperação sem confirmação (intervenção manual); `75` já há um deploy em andamento.
+
+O script atual já tem `set -euo pipefail`. Variáveis opcionais para ajustar sem editar: `GARIMPO_HEALTH_URL`, `GARIMPO_HEALTH_TENTATIVAS`, `GARIMPO_HEALTH_INTERVALO`.
+
+Testada (`bash docs/referencias/deploy-garimpo.proposta.test.sh`, 18 grupos de cenários) num repositório git real com `docker`/`curl` simulados que entendem imagens, tags, containers e serviços: SHA fixo, commit fora da `main`, clone à frente, clone com alteração, arquivo não rastreado fora da imagem, comandos SSH inválidos, build que falha por completo e pela metade, `:latest` diferente do que roda, healthcheck que falha e rollback verificado, rollback que falha (estado parcial), troca que quebra no meio, sem container nem `:anterior`, só `:anterior` (recuperação sem confirmação), serviço faltando com outro de nome parecido, backup, trava e uso manual. O teste também foi validado por mutação: reintroduzir cada defeito apontado (build do clone, `:latest` contaminada, `:anterior` da imagem errada, rollback sem verificação, healthcheck por prefixo, `:anterior` tratada como verificada) faz o teste falhar. **Não foi testada na VPS**: quem aplicar deve ler o diff, confirmar o `docker ps`/nomes de serviço e a URL do healthcheck, e rodar uma vez de propósito num horário calmo. Para aplicar: `cp docs/referencias/deploy-garimpo.proposta.sh /root/deploy-garimpo.sh` depois de guardar uma cópia do atual. O workflow já manda `deploy <sha>`, então nada muda nele quando o script novo entrar.
 
 O painel do Easypanel continua mostrando os 4 serviços normalmente com o fluxo atual.
 
